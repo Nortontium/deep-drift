@@ -14,7 +14,7 @@ Important findings for future implementations and optimisations. Short entries o
 ## Physics
 
 - **Tavernini's gravel tyre is very soft:** μ ≈ 0.17 at 10° slip, ≈ 0.5 only at 40°. Gym-Khana derives B = K / (C·D), so stiffness K = B·C·D (lateral K negative). Consequence: fast cornering on gravel is always a slide; grip-style driving is limited to about a_lat ≈ 2.5 m/s².
-- **RWD wheelspin runs away** under throttle (rear wheel surface speed ≫ car speed), which kills rear lateral grip and spins the car. Limits acceleration out of corners. Still open; possible fixes: traction-limited torque, lower `a_max`, or smaller `v_switch`.
+- **RWD wheelspin ran away** (wheel surface speed > 500 m/s): Gym-Khana's engine torque `m · R_w · accel` ignores wheel speed, and `v_switch` limits power by *car* speed only. Fixed with an engine power limit at the driven wheels, `torque · ω ≤ P` plus rev limiter (`max_drive_accel`, applied each physics step in `HairpinEnv.step`). Wheel now settles at ≈ 33 m/s surface speed: on gravel only ≈ 0.6 × rear axle load ≈ 2.3 m/s² is transferable, 110 kW is more, so the surplus becomes slip. Traction control was rejected on purpose: it would take away what the agent should learn.
 - Straight-line braking on gravel reaches about 5.5 m/s².
 
 ## Baselines (gravel hairpin, RWD, 55 km/h rolling start)
@@ -22,6 +22,6 @@ Important findings for future implementations and optimisations. Short entries o
 | Agent | Result |
 |---|---|
 | Random (exp01) | 0/50 finished; random steering averages out, the car goes straight off at the start of the curve |
-| Simple, a_lat 2.5 (exp02) | finished in **12.83 s**, max slip 18°; spins from a_lat 3 on (no counter-steer) |
+| Simple, a_lat 2.5 (exp02) | finished in **12.83 s**, max slip 18°; spins from a_lat 3 on (no counter-steer, not wheelspin: unchanged by the power limit) |
 
 SAC has to beat 12.83 s.

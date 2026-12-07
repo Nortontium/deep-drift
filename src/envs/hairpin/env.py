@@ -4,7 +4,7 @@ import gymnasium as gym
 import numpy as np
 
 from src.envs.hairpin.track import make_hairpin_track
-from src.envs.vehicle import tavernini_params
+from src.envs.vehicle import max_drive_accel, tavernini_params
 
 
 class HairpinEnv(gym.Wrapper):
@@ -35,8 +35,15 @@ class HairpinEnv(gym.Wrapper):
 
     def step(self, action):
         total = 0.0
+        gk = self.env.unwrapped
+        a_max = gk.params["a_max"]
         for _ in range(self.action_repeat):
-            obs, r, terminated, truncated, info = self.env.step(action)
+            # engine power limit at the driven wheels (stops runaway spin)
+            state = gk.sim.agents[0].state
+            a_lim = max_drive_accel(state[7], state[8], gk.params)
+            limited = np.array(action, dtype=np.float32).copy()
+            limited[..., 1] = np.minimum(limited[..., 1], a_lim / a_max)
+            obs, r, terminated, truncated, info = self.env.step(limited)
             # Gym-Khana bug: a locked wheel can overshoot to a negative
             # speed and then never spins up again. Clamp to 0.
             state = self.env.unwrapped.sim.agents[0].state

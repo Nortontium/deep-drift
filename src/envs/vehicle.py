@@ -39,6 +39,22 @@ def tyre_params(surface):
     }
 
 
+def max_drive_accel(omega_f, omega_r, params, power=POWER):
+    """Largest throttle command (m/s²) the engine can deliver right now.
+
+    Gym-Khana turns throttle into wheel torque T = m * R_w * accel, no
+    matter how fast the wheel spins, so a slipping wheel spins up
+    forever. Engine power goes to the wheels, so T * omega <= P, where
+    omega is the driven wheels' speed weighted by the torque split.
+    Above v_max at the wheel (rev limiter) no torque is left.
+    """
+    T_se = params["T_se"]
+    omega = T_se * omega_f + (1 - T_se) * omega_r
+    if omega * params["R_w"] >= params["v_max"]:
+        return 0.0
+    return power / (params["m"] * params["R_w"] * max(omega, 1e-3))
+
+
 def tavernini_params(surface="gravel", drive="rwd", steer_rate=1.0):
     """Full-size car from Tavernini on the given surface and drivetrain.
 
