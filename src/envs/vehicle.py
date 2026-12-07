@@ -33,6 +33,9 @@ def tyre_params(surface):
         "tire_p_hx1": 0.0, "tire_p_vx1": 0.0,
         "tire_p_hy1": 0.0, "tire_p_hy3": 0.0,
         "tire_p_vy1": 0.0, "tire_p_vy3": 0.0,
+        # preset combined-slip shifts make the car yaw when braking or
+        # accelerating in a straight line; switch them off
+        "tire_r_vy1": 0.0, "tire_r_hy1": 0.0, "tire_r_by3": 0.0,
     }
 
 

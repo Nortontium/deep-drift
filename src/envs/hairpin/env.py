@@ -37,6 +37,10 @@ class HairpinEnv(gym.Wrapper):
         total = 0.0
         for _ in range(self.action_repeat):
             obs, r, terminated, truncated, info = self.env.step(action)
+            # Gym-Khana bug: a locked wheel can overshoot to a negative
+            # speed and then never spins up again. Clamp to 0.
+            state = self.env.unwrapped.sim.agents[0].state
+            state[7:9] = np.maximum(state[7:9], 0.0)
             total += r
             self.t += self.env.unwrapped.timestep
             s = self.arc_length()
@@ -63,7 +67,17 @@ def make_env(surface="gravel", drive="rwd", render_mode=None, **track_kw):
             "control_input": ["accl", "steering_angle"],
             "observation_config": {"type": "drift"},
             "reset_config": {"type": None},
+            # 10 curvature points 3 m apart = 30 m ahead (default 3 m)
+            "lookahead_n_points": 10,
+            "lookahead_ds": 3.0,
         },
         render_mode=render_mode,
     )
+    # Gym-Khana's bounds are for 1:10 tracks (width max 2.2 m, so
+    # frenet_n would clip at ±1.1 m). Fit them to full-size tracks.
+    width = track_kw.get("width", 8.0)
+    bounds = env.unwrapped.observation_type.bounds
+    bounds["frenet_n"] = (-width / 2, width / 2)
+    bounds["lookahead_widths"] = (0.0, width)
+    bounds["lookahead_curvatures"] = (-0.5, 0.5)  # radius >= 2 m
     return HairpinEnv(env, finish_s)

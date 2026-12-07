@@ -6,6 +6,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 **Question:** can an RL agent that is rewarded only for progress learn to drift on a gravel rally track on its own, and get faster by doing it?
 
 - [`docs/CONTEXT.md`](docs/CONTEXT.md): what we found out so far: papers, why rally, the environment (Gym-Khana), the RL setup (SAC) and the plan
+- [`docs/LEARNINGS.md`](docs/LEARNINGS.md): bugs, physics insights and baselines found while building
 - [`demo/`](demo): a first look at the environment you can run on your own machine
 
 ## Structure
