@@ -8,6 +8,17 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 - [`docs/CONTEXT.md`](docs/CONTEXT.md): what we found out so far: papers, why rally, the environment (Gym-Khana), the RL setup (SAC) and the plan
 - [`demo/`](demo): a first look at the environment you can run on your own machine
 
+## Structure
+
+| Folder | Content |
+|---|---|
+| `src/envs/` | Reusable environment code (tracks, tyres, `make_env`) |
+| `src/agents/` | Agents (random, later SAC) |
+| `experiments/expNN_name/` | One `run.py` per experiment, wires env + agent |
+| `results/expNN_name/figures/` | Figures of that experiment (keep few) |
+
+Run an experiment from the repo root: `python -m experiments.exp01_random_hairpin.run`
+
 ## Quick start
 
 Needs Python 3.10–3.12.
