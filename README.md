@@ -29,6 +29,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 | `exp01_random_hairpin` | Random agent (baseline) |
 | `exp02_simple_hairpin` | Rule-based agent, sweep over cornering speed (12.83 s best) |
 | `exp03_drift_feasibility` | SAC on a gravel circle, rewarded for holding β ≈ 25° (plan step 2) |
+| `exp04_drift_physics_check` | No RL: can a steady 25° drift be held at all? (yes, with feedback) |
 
 ## Quick start
 
