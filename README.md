@@ -13,18 +13,22 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 
 | Path | Content |
 |---|---|
-| `src/envs/vehicle.py` | Tavernini's car and tyre curves (4 surfaces, RWD/AWD/FWD) |
-| `src/envs/hairpin/` | 10 m gravel hairpin: track, env wrapper, `make_env()` |
-| `src/agents/` | Random agent, simple rule-based agent (later SAC) |
+| `src/envs/vehicle.py` | Tavernini's car and tyre curves (4 surfaces, RWD/AWD/FWD), engine power limit |
+| `src/envs/base.py` | Shared env: Gym-Khana setup, rolling start, 10 Hz actions, fixes |
+| `src/envs/track_builder.py` | Closed-loop track from centreline points |
+| `src/envs/hairpin/`, `src/envs/circle/` | Tracks with their `make_env()` |
+| `src/envs/rewards.py` | Reward wrappers (e.g. slip-angle reward for the drift test) |
+| `src/agents/` | Random, simple rule-based, trained SAC (`SACAgent`) |
 | `src/rollout.py` | Agent evaluation (not training): plays episodes with any agent (`act(obs)`) and records the same data, so all agents are compared the same way |
-| `src/plotting.py` | Same figure for every experiment: trajectories and slip angle |
-| `experiments/expNN_name/` | One `run.py` per experiment, wires env + agent |
-| `results/expNN_name/figures/` | Figures of that experiment (keep few) |
+| `src/plotting.py` | Same figures for every experiment: trajectories, slip angle, learning curve |
+| `experiments/expNN_name/` | `run.py` per experiment (RL: `train.py` + `evaluate.py`) |
+| `results/expNN_name/figures/` | Figures of that experiment (keep few; models and logs are not committed) |
 
 | Experiment | What |
 |---|---|
 | `exp01_random_hairpin` | Random agent (baseline) |
 | `exp02_simple_hairpin` | Rule-based agent, sweep over cornering speed (12.83 s best) |
+| `exp03_drift_feasibility` | SAC on a gravel circle, rewarded for holding β ≈ 25° (plan step 2) |
 
 ## Quick start
 

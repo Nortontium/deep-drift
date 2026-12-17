@@ -73,6 +73,9 @@ def tavernini_params(surface="gravel", drive="rwd", steer_rate=1.0):
         "a_max": A_MAX,
         # constant power above v_switch: a_max * v_switch = P / m
         "v_switch": POWER / (MASS * A_MAX),
+        # no reverse gear: braking stops at standstill (preset -13.9 m/s
+        # lets the brake drive the car backwards)
+        "v_min": 0.0,
         # preset 0.4 rad/s is too slow for counter-steering
         "sv_max": steer_rate,
         "sv_min": -steer_rate,

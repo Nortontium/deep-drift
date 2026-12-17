@@ -4,17 +4,18 @@ Important findings for future implementations and optimisations. Short entries o
 
 ## Gym-Khana bugs and pitfalls (fixed in `src/envs`)
 
-- **Locked wheels stay locked.** Under hard braking a wheel speed can overshoot below 0; the drift model then freezes it, so throttle has no effect and the car rolls backwards. Fix: clamp `state[7:9]` (ω_f, ω_r) to ≥ 0 after every physics step (`HairpinEnv.step`).
+- **Locked wheels stay locked.** Under hard braking a wheel speed can overshoot below 0; the drift model then freezes it, so throttle has no effect and the car rolls backwards. Fix: clamp `state[7:9]` (ω_f, ω_r) to ≥ 0 after every physics step (`CarEnv.step` in `src/envs/base.py`).
 - **Observation bounds are for 1:10 tracks.** `frenet_n` clipped at ±1.1 m, track widths at 2.2 m, look-ahead only 10 × 0.3 m = 3 m. For a full-size car we set `frenet_n` to ±width/2, curvature to ±0.5, and `lookahead_ds = 3.0` (30 m ahead). Check bounds whenever track or car scale changes.
 - **Preset combined-slip shifts** (`tire_r_vy1`, `tire_r_hy1`, `tire_r_by3`) make the car yaw when braking or accelerating straight. Set to 0.
 - **Only closed tracks.** The centreline spline always closes the loop, so an open track gets a fake closing segment. Hairpin is built as a stadium loop; the episode ends at `finish_s`, and the finish check uses a window so the loop's start (s ≈ track length) does not count as finish.
+- **Braking drives the car backwards** at standstill: the preset has `v_min = −13.9` (reverse gear). With our own rewards Gym-Khana's reverse penalty no longer applies, so an agent could exploit it. Set `v_min = 0`.
 - **Full-scale preset is FWD** (`T_se = 1`). RWD is `T_se = 0`.
 - **Normalised actions** are `[steering, accel]` in [−1, 1]; positive steering = left. In observations `frenet_n` > 0 = left of centre.
 
 ## Physics
 
 - **Tavernini's gravel tyre is very soft:** μ ≈ 0.17 at 10° slip, ≈ 0.5 only at 40°. Gym-Khana derives B = K / (C·D), so stiffness K = B·C·D (lateral K negative). Consequence: fast cornering on gravel is always a slide; grip-style driving is limited to about a_lat ≈ 2.5 m/s².
-- **RWD wheelspin ran away** (wheel surface speed > 500 m/s): Gym-Khana's engine torque `m · R_w · accel` ignores wheel speed, and `v_switch` limits power by *car* speed only. Fixed with an engine power limit at the driven wheels, `torque · ω ≤ P` plus rev limiter (`max_drive_accel`, applied each physics step in `HairpinEnv.step`). Wheel now settles at ≈ 33 m/s surface speed: on gravel only ≈ 0.6 × rear axle load ≈ 2.3 m/s² is transferable, 110 kW is more, so the surplus becomes slip. Traction control was rejected on purpose: it would take away what the agent should learn.
+- **RWD wheelspin ran away** (wheel surface speed > 500 m/s): Gym-Khana's engine torque `m · R_w · accel` ignores wheel speed, and `v_switch` limits power by *car* speed only. Fixed with an engine power limit at the driven wheels, `torque · ω ≤ P` plus rev limiter (`max_drive_accel`, applied each physics step in `CarEnv.step` in `src/envs/base.py`). Wheel now settles at ≈ 33 m/s surface speed: on gravel only ≈ 0.6 × rear axle load ≈ 2.3 m/s² is transferable, 110 kW is more, so the surplus becomes slip. Traction control was rejected on purpose: it would take away what the agent should learn.
 - Straight-line braking on gravel reaches about 5.5 m/s².
 
 ## Baselines (gravel hairpin, RWD, 55 km/h rolling start)
@@ -25,3 +26,12 @@ Important findings for future implementations and optimisations. Short entries o
 | Simple, a_lat 2.5 (exp02) | finished in **12.83 s**, max slip 18°; spins from a_lat 3 on (no counter-steer, not wheelspin: unchanged by the power limit) |
 
 SAC has to beat 12.83 s.
+
+## RL findings
+
+- **Slip reward alone is hackable (exp03, 100k steps).** SAC braked to 0 m/s within 1.7 s and held the steering at ~23°: at standstill Gym-Khana's kinematic blend makes β depend only on steering, so β sat at −31° ± 1° for ≈ 0.7 reward/step with zero crash risk. Any reward on β must require speed (e.g. scale by v, end the episode when the car stops).
+- SAC itself learned fast: return plateau after ~22k steps, critic loss < 1, α settles ≈ 0.04. 100k steps ≈ 11 min on a MacBook (CPU, ~150 fps).
+- **Speed-gated slip reward is much harder** (`· min(v/8, 1)`, end below 2 m/s): after 100k steps still −50 in most episodes; time on track rising (1.5 → 14 s), speed settles at ≈ 4 m/s, β reaches −25° only in phases. Policy rotates continuously (spin at low speed) instead of holding a drift. Next: longer training before changing the reward.
+- **300k steps, speed-gated slip reward: no drift learned.** Best phase ~150–175k (up to 17 s on track), then fell back to ~10 s. Final policy: steering swings ±50°, bang-bang throttle, car body rotates continuously (2–5 full spins per episode) while sliding along the circle at 4–6 m/s. Mean β per episode ≈ −5° only because wrapped spin angles average out. SAC internals were healthy (critic loss < 10, α ≈ 0.04): a local optimum, not a broken training. Open question: does the model allow a steady 25° drift at all (steering rate 1 rad/s, 10 Hz)?
+- **SB3 Monitor pitfall:** given a path that is an existing folder, Monitor writes `folder/monitor.csv` instead of `folder.monitor.csv`. Use a fixed file name (`logs/seedN/train.monitor.csv`).
+- **A steady drift is physically possible (exp04 physics check, no RL).** Car started in a −25° drift on the R10 gravel circle: fixed inputs hold it at most 3.5 s (drift is unstable open-loop), but a simple feedback controller (δ = −5° + 2·(β − β_target), throttle 0.1 + 0.3·(6 − v)) holds β = −20.3° ± 0.4° at 6 m/s for the full 20 s, radius 11.2 m, at the agent's own limits (10 Hz, 1 rad/s steering). Steering rate 4 rad/s or 100 Hz change nothing. Only 2 of 81 controller settings succeed → the drift region is narrow. So exp03's failure is an exploration/learning problem, not the model.
