@@ -62,3 +62,10 @@ def test_actions_are_smoothed_and_steering_limited():
     assert np.isclose(env.executed[0], 0.1 * 0.8)     # K1 * limit * a_net
     env.reset()
     assert np.allclose(env.executed, 0.0)
+
+
+def test_furthest_reference_point_is_not_clipped():
+    env = make()
+    obs, _ = env.reset()
+    ahead = obs[12:].reshape(10, 3)
+    assert np.all(np.abs(ahead[:, :2]) < 0.95)   # 30 m ahead fits the scale

@@ -185,7 +185,7 @@ def plot_vs_reference(track, finish_s, reference, episodes, path, title=""):
         ax_v.plot(ep["s"], ep["speed"] * 3.6, color=color, lw=0.8)
         ax_b.plot(ep["s"], ep["slip_deg"], color=color, lw=0.8)
         ax_d.plot(ep["s"], ep["steer_deg"], color=color, lw=0.8)
-    ax_t.set_title("trajectories (red = off track)")
+    ax_t.set_title("trajectories (red = off track or time up)")
     ax_v.set_title("speed [km/h]")
     ax_b.set_title("slip angle β [°]")
     ax_d.set_title("steering angle δ [°] (> 0 = left)")

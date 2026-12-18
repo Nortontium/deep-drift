@@ -32,3 +32,17 @@ def test_record_run_logs_physics_steps_and_restores_env():
     # 100 Hz physics, 10 Hz agent; the last step may end early
     assert 10 * (len(steps) - 1) < len(rec) <= 10 * len(steps)
     assert "step" not in vars(env.unwrapped)    # patch removed again
+
+
+def test_record_run_reports_time_limit_separately():
+    import gymnasium as gym
+    from src.animate import record_run
+
+    class TimeLimitNow(gym.Wrapper):     # first step hits the time limit
+        def step(self, action):
+            obs, r, term, _, info = self.env.step(action)
+            return obs, r, term, True, info
+
+    env = TimeLimitNow(make_env())
+    _, _, info = record_run(env, RandomAgent(env.action_space, seed=0))
+    assert info["truncated"] and not info["finished"]

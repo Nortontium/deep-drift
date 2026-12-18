@@ -110,7 +110,8 @@ class CaiDrift(gym.Wrapper):
         pts = tr.ahead(i)
         dx, dy = pts[:, 0] - x, pts[:, 1] - y
         c, s = np.cos(yaw), np.sin(yaw)
-        ahead = np.stack([(c * dx + s * dy) / 30.0, (-s * dx + c * dy) / 30.0,
+        # 40 m scale: the furthest point is 30 m ahead, so it is not clipped
+        ahead = np.stack([(c * dx + s * dy) / 40.0, (-s * dx + c * dy) / 40.0,
                           pts[:, 2] / np.pi], axis=1).ravel()
         obs = np.concatenate([
             self.executed,

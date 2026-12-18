@@ -17,11 +17,19 @@ REF = "tab:green"
 CAR = "tab:purple"
 
 
+def _wrapper_attr(env, name, default):
+    try:
+        return env.get_wrapper_attr(name)
+    except AttributeError:
+        return default
+
+
 def record_run(env, agent):
     """Play one episode. Returns (rec, steps, info):
     rec    (N, 6) per physics step: x, y, yaw, speed, slip, s
     steps  per agent step: the env's ``errors`` dict (if it has one) and
            the executed steering command
+    info   last step's info, plus ``truncated`` (episode hit the time limit)
     """
     gk = env.unwrapped
     car = gk.sim.agents[0]
@@ -44,11 +52,12 @@ def record_run(env, agent):
         while not done:
             obs, _, terminated, truncated, info = env.step(agent.act(obs))
             done = terminated or truncated
-            steps.append({**getattr(env, "errors", {}),
-                          "steer": float(np.ravel(
-                              getattr(env, "executed", [np.nan]))[0])})
+            steps.append({**_wrapper_attr(env, "errors", {}),
+                          "steer": float(np.ravel(_wrapper_attr(
+                              env, "executed", [np.nan]))[0])})
     finally:
         del gk.step                      # back to the class method
+    info["truncated"] = bool(truncated)  # time limit, not off track
     return np.array(rec), steps, info
 
 
