@@ -1,0 +1,23 @@
+# Tavernini et al. 2013, Fig. 9: RWD (green) on gravel (tyre 4), 180 deg hairpin R10 m.
+# Digitised by eye from the PDF at 300 dpi, about +-2 km/h and +-3 deg.
+# Paper signs: beta > 0 = drift, delta < 0 = steering into the (left) turn.
+s_m,v_kmh,beta_deg,delta_deg
+0,55,0,0
+5,55,0,-10
+10,55,2,-13
+15,52,7,-14
+20,48,14,-14
+25,41,23,-10
+30,34,35,0
+35,27,47,10
+40,21,53,16
+45,17,50,18
+50,17,38,16
+55,20,28,16
+60,23,25,16
+65,27,23,16
+70,31,21,16
+75,35,17,16
+80,38,13,15
+85,41,7,8
+90,44,1,-7
