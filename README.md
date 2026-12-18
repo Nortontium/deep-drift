@@ -32,7 +32,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 | `exp04_drift_physics_check` | No RL: can a steady 25° drift be held at all? (yes, with feedback) |
 | `exp05_drift_hold` | SAC starting already in a drift: from when on can it hold it? |
 | `exp06_reference_driver` | Hand-written driver following Tavernini's fastest gravel manoeuvre (none of 108 settings finishes) |
-| `exp07_sac_reference` | SAC rewarded for following Tavernini's speed and slip angle on the paper's hairpin |
+| `exp07_cai_reference` | SAC with Cai et al.'s trajectory-following method (adapted), following Tavernini's line, speed and slip |
 
 ## Quick start
 
@@ -49,8 +49,8 @@ Experiments run from the repo root:
 ```bash
 python -m experiments.exp02_simple_hairpin.run
 python -m experiments.exp06_reference_driver.run       # ≈ 20 s
-python -m experiments.exp07_sac_reference.train        # 100k steps ≈ 11 min
-python -m experiments.exp07_sac_reference.evaluate
+python -m experiments.exp07_cai_reference.train        # 300k steps ≈ 35 min
+python -m experiments.exp07_cai_reference.evaluate     # figures + GIF
 ```
 
 Tests: `python -m pytest`.

@@ -1,0 +1,98 @@
+"""Exp 07 evaluation.
+
+training_seedN.png       return, time on track, speed over training
+sac_internals_seedN.png  critic/actor loss, entropy coefficient
+eval_seedN.png           every checkpoint's run next to the paper
+run_seedN.gif            the final model driving, with the paper's line,
+                         a ghost of the paper's car and live curves
+
+Prints Cai et al.'s metrics (Table I) per checkpoint. The start is always
+the same and the policy deterministic, so one run per checkpoint.
+
+Run from the repo root after training:
+    python -m experiments.exp07_cai_reference.evaluate
+    python -m experiments.exp07_cai_reference.evaluate --seed 1
+"""
+
+import argparse
+import re
+
+import numpy as np
+
+from experiments.exp07_cai_reference.config import (
+    FIGURES, LOGS, MODELS, make_cai_env)
+from src.agents.sac_agent import SACAgent
+from src.animate import animate_run, record_run
+from src.plotting import plot_sac_internals, plot_training, plot_vs_reference
+from src.reference import load_reference
+
+PAPER = "9.215 s, peak |β| ≈ 54°, min ≈ 14 km/h, exit 44 km/h"
+
+
+def metrics(rec, steps, info):
+    """Cai et al. Table I metrics for one run."""
+    cte = np.mean([abs(st["e_y"]) for st in steps])
+    hae = np.degrees(np.mean([abs(st["e_psi"]) for st in steps]))
+    steer = np.array([st["steer"] for st in steps])
+    smos = (np.mean([np.std(steer[i:i + 10])
+                     for i in range(len(steer) - 9)])
+            if len(steer) >= 10 else np.nan)
+    beta = np.abs(np.degrees((rec[:, 4] + np.pi) % (2 * np.pi) - np.pi))
+    end = (f"{info['time']:.2f} s" if info.get("finished")
+           else f"off at s = {rec[-1, 5]:.0f} m")
+    return (f"{end:>15}  C.T.E. {cte:4.2f} m  H.A.E. {hae:5.1f}°  "
+            f"max {rec[:, 3].max() * 3.6:3.0f} km/h  "
+            f"avg {rec[:, 3].mean() * 3.6:3.0f} km/h  "
+            f"min {rec[:, 3].min() * 3.6:3.0f} km/h  SMOS {smos:.3f}  "
+            f"max slip {beta.max():3.0f}°")
+
+
+def to_episode(rec, info):
+    """Recorded run in the format plot_vs_reference expects (100 Hz)."""
+    return {"x": rec[:, 0], "y": rec[:, 1], "s": rec[:, 5],
+            "speed": rec[:, 3],
+            "slip_deg": np.degrees((rec[:, 4] + np.pi) % (2 * np.pi) - np.pi),
+            "steer_deg": np.full(len(rec), np.nan),
+            "off_track": not info.get("finished", False)}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seed", type=int, default=0)
+    args = parser.parse_args()
+    s = args.seed
+
+    plot_training(LOGS / f"seed{s}" / "train.monitor.csv",
+                  FIGURES / f"training_seed{s}.png",
+                  title=f"SAC training, Cai et al. on Tavernini's hairpin "
+                        f"(seed {s})")
+    plot_sac_internals(LOGS / f"seed{s}" / "progress.csv",
+                       FIGURES / f"sac_internals_seed{s}.png",
+                       title=f"SAC internals (seed {s})")
+
+    env = make_cai_env()
+    gk = env.unwrapped
+    finish_s = env.get_wrapper_attr("finish_s")
+    ckpts = sorted(MODELS.glob(f"sac_seed{s}_*_steps.zip"),
+                   key=lambda p: int(re.search(r"_(\d+)_steps", p.name)[1]))
+    ckpts.append(MODELS / f"sac_seed{s}_final.zip")
+    episodes = []
+    for path in ckpts:
+        rec, steps, info = record_run(env, SACAgent(path))
+        episodes.append(to_episode(rec, info))
+        print(f"{path.stem:>24}: {metrics(rec, steps, info)}")
+    print(f"{'paper':>24}: {PAPER}")
+
+    plot_vs_reference(gk.track, finish_s, load_reference(), episodes,
+                      FIGURES / f"eval_seed{s}.png",
+                      title=f"SAC checkpoints vs. Tavernini (seed {s}; "
+                            f"red = off track, last = final model)")
+    animate_run(gk.track, finish_s, env.tr, rec, FIGURES / f"run_seed{s}.gif",
+                title=f"exp07 final model (seed {s}): "
+                      + ("finished in %.2f s" % info["time"]
+                         if info.get("finished") else
+                         "off track after %.2f s" % info["time"]))
+
+
+if __name__ == "__main__":
+    main()

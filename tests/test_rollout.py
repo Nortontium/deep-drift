@@ -22,3 +22,13 @@ def test_track_s_near_start_is_not_loop_end():
     # 2 m left of the start: nearest centreline point is on the loop's seam
     env.reset(options={"state": [-2.0, 0.0, 0.0, 15.0, np.pi / 2, 0.0, 0.0]})
     assert abs(track_s(env.unwrapped)) < 1.0
+
+
+def test_record_run_logs_physics_steps_and_restores_env():
+    from src.animate import record_run
+    env = make_env()
+    rec, steps, info = record_run(env, RandomAgent(env.action_space, seed=0))
+    assert rec.shape[1] == 6
+    # 100 Hz physics, 10 Hz agent; the last step may end early
+    assert 10 * (len(steps) - 1) < len(rec) <= 10 * len(steps)
+    assert "step" not in vars(env.unwrapped)    # patch removed again

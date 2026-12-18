@@ -10,11 +10,12 @@ EPISODE_KEYS = ("ep_mean_slip_deg", "ep_mean_speed", "ep_hold_s")
 
 
 def train_sac(env, logs, models, steps, seed=0, device="cpu",
-              checkpoint_every=25_000, episode_keys=EPISODE_KEYS):
+              checkpoint_every=25_000, episode_keys=EPISODE_KEYS,
+              batch_size=256, net_arch=(256, 256)):
     """Train SAC with the hyperparameters from docs/CONTEXT.md.
 
     logs/seedN/train.monitor.csv  one row per episode (return, length,
-                                  EPISODE_KEYS)
+                                  episode_keys)
     logs/seedN/progress.csv       losses and entropy coefficient
     models/sac_seedN_*.zip        checkpoints and final model
     Ctrl+C stops early and still saves the final model.
@@ -31,11 +32,12 @@ def train_sac(env, logs, models, steps, seed=0, device="cpu",
         learning_rate=3e-4,
         gamma=0.98,
         buffer_size=1_000_000,
-        batch_size=256,
+        batch_size=batch_size,
         learning_starts=5_000,
         ent_coef="auto",
         target_entropy=-2.0,
-        policy_kwargs=dict(net_arch=[256, 256]),
+        policy_kwargs=dict(net_arch=net_arch if isinstance(net_arch, dict)
+                           else list(net_arch)),
         seed=seed,
         device=device,
         verbose=1,
