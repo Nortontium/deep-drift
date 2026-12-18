@@ -15,6 +15,9 @@ problem differs, the code says so (see also docs/LEARNINGS.md):
 - reference points ahead every 3 m (Cai does not give the spacing)
 - the episode ends when the car leaves the 10 m road (Cai: 15 m from
   the line), at the finish or after 40 s
+- it also ends when the slip angle passes 90° (a spin): run 1 without
+  this learned a 360° pirouette at the apex at 12 km/h, which Cai's
+  reward pays for at low speed (Cai's cars were never that slow)
 """
 
 import gymnasium as gym
@@ -35,7 +38,7 @@ W_EY, W_EPSI, W_EBETA, W_EV = 0.4, 0.4, 0.2, 0.2
 K_EV = 0.5                       # r_ev = exp(-k |v - v_ref|), per m/s
 
 REWARD_KEYS = ("ep_mean_speed", "ep_peak_slip_deg", "ep_progress_m",
-               "ep_finished", "ep_cte_m")
+               "ep_finished", "ep_cte_m", "ep_spun")
 
 
 def _wrap(a):
@@ -65,9 +68,10 @@ def cai_reward(e_y, e_psi_deg, e_beta_deg, v, v_ref):
 class CaiDrift(gym.Wrapper):
     """Hairpin env -> Cai's 42-value state, smoothed actions and reward."""
 
-    def __init__(self, env, trajectory):
+    def __init__(self, env, trajectory, spin_limit_deg=90.0):
         super().__init__(env)
         self.tr = trajectory
+        self.spin_limit = np.radians(spin_limit_deg)
         self.dt = (env.get_wrapper_attr("action_repeat")
                    * env.unwrapped.timestep)
         self.observation_space = gym.spaces.Box(-1.0, 1.0, (42,), np.float32)
@@ -142,10 +146,13 @@ class CaiDrift(gym.Wrapper):
         self.speeds.append(e["v"])
         self.cte.append(abs(e["e_y"]))
         self.peak_slip = max(self.peak_slip, abs(np.degrees(e["beta"])))
+        info["spun"] = abs(e["beta"]) > self.spin_limit
+        terminated = terminated or info["spun"]
         if terminated or truncated:
             info["ep_mean_speed"] = float(np.mean(self.speeds))
             info["ep_peak_slip_deg"] = self.peak_slip
             info["ep_progress_m"] = float(track_s(self.env.unwrapped))
             info["ep_finished"] = float(info.get("finished", False))
             info["ep_cte_m"] = float(np.mean(self.cte))
+            info["ep_spun"] = float(info["spun"])
         return obs, reward, terminated, truncated, info

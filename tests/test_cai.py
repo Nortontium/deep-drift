@@ -77,3 +77,21 @@ def test_exp07_env_uses_the_chosen_reference():
     assert np.isclose(np.degrees(np.abs(easy.tr.beta).max()), 30.0)
     assert np.degrees(np.abs(paper.tr.beta).max()) > 50.0
     assert paths("easy")["models"] != paths("paper")["models"]
+
+
+def test_spinning_past_90_degrees_ends_the_episode():
+    env = make()
+    env.reset()
+    beta = -np.radians(120)               # sliding with the rear far out
+    gk = env.unwrapped
+    gk.sim.agents[0].state[6] = beta      # slip angle state
+    _, r, term, _, info = env.step(np.array([0.0, 0.0]))
+    assert term and info["spun"]
+
+
+def test_normal_drift_does_not_end_the_episode():
+    env = make()
+    env.reset()
+    env.unwrapped.sim.agents[0].state[6] = -np.radians(40)
+    _, _, term, _, info = env.step(np.array([0.0, 0.0]))
+    assert not term and not info["spun"]

@@ -39,6 +39,7 @@ def metrics(rec, steps, info):
     beta = np.abs(np.degrees((rec[:, 4] + np.pi) % (2 * np.pi) - np.pi))
     end = (f"{info['time']:.2f} s" if info.get("finished")
            else f"time up at s = {rec[-1, 5]:.0f} m" if info.get("truncated")
+           else f"spun at s = {rec[-1, 5]:.0f} m" if info.get("spun")
            else f"off at s = {rec[-1, 5]:.0f} m")
     return (f"{end:>15}  C.T.E. {cte:4.2f} m  H.A.E. {hae:5.1f}°  "
             f"max {rec[:, 3].max() * 3.6:3.0f} km/h  "
@@ -101,6 +102,8 @@ def main():
                          if info.get("finished") else
                          "time up after %.2f s" % info["time"]
                          if info.get("truncated") else
+                         "spun after %.2f s" % info["time"]
+                         if info.get("spun") else
                          "off track after %.2f s" % info["time"]))
 
 
