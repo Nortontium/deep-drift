@@ -36,6 +36,14 @@ def test_spinning_terminates_with_penalty():
 def test_backward_jump_in_s_pays_nothing():
     env = make()
     env.reset()
-    env.s_prev = 80.0   # pretend the car was far ahead (e.g. a seam jump)
+    env.s_prev = env.s_best = 80.0   # car was far ahead (e.g. a seam jump)
     _, r, _, _, _ = env.step(np.array([0.0, 0.0]))
     assert r <= 0.0
+
+
+def test_ground_covered_twice_pays_once():
+    env = make()
+    env.reset()
+    env.s_best = 10.0   # car already got to s = 10 m earlier, slid back
+    _, r, term, _, _ = env.step(np.array([0.0, 0.0]))   # 0 -> 1.5 m again
+    assert not term and r == 0.0

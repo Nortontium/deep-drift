@@ -57,7 +57,7 @@ def main():
     for (kb, kn, kc, kv), ep in runs[:5]:
         print(f"  k_beta {kb}, k_n {kn}, k_c {kc}, k_v {kv}: {summary(ep)}")
     print("  paper (Tavernini Fig. 9, Table 4):        9.215 s, "
-          "peak |β| ≈ 53° at s ≈ 40 m, min ≈ 17 km/h, exit 44 km/h")
+          "peak |β| ≈ 54° at s ≈ 40 m, min ≈ 14 km/h, exit 44 km/h")
 
     (kb, kn, kc, kv), best = runs[0]
     plot_vs_reference(env.unwrapped.track, env.finish_s, ref, [best],

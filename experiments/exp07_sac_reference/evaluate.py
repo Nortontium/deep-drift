@@ -46,8 +46,8 @@ def main():
         ep = run_episode(env, SACAgent(path))
         episodes.append(ep)
         print(f"{path.stem:>24}: {summary(ep)}")
-    print(f"{'paper':>24}:          9.215 s, peak |β| ≈ 53° at s ≈ 40 m, "
-          "min ≈ 17 km/h, exit 44 km/h")
+    print(f"{'paper':>24}:          9.215 s, peak |β| ≈ 54° at s ≈ 40 m, "
+          "min ≈ 14 km/h, exit 44 km/h")
 
     plot_vs_reference(env.unwrapped.track, env.get_wrapper_attr("finish_s"),
                       env.reference, episodes, FIGURES / f"eval_seed{s}.png",

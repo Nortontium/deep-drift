@@ -79,8 +79,10 @@ class ReferenceReward(gym.Wrapper):
     """Reward for flying a reference manoeuvre (exp07, like Cai et al.
     with a recorded drift line).
 
-    Per step: metres of progress × how close speed and slip angle are to
-    the reference at the current arc length,
+    Per step: metres of new progress (ground beyond the furthest point
+    reached so far, so circling or sliding back pays nothing twice) × how
+    close speed and slip angle are to the reference at the current arc
+    length,
         Δs · exp(-((v - v_ref)/w_v)²) · exp(-((β - β_ref)/w_β)²).
     Leaving the track, slowing below ``v_stop`` or spinning
     (|β| > ``spin_deg``) ends the episode with ``penalty``; reaching the
@@ -106,6 +108,7 @@ class ReferenceReward(gym.Wrapper):
 
     def _new_episode(self):
         self.s_prev = 0.0
+        self.s_best = 0.0
         self.speeds, self.peak_slip = [], 0.0
 
     def _s(self):
@@ -121,7 +124,7 @@ class ReferenceReward(gym.Wrapper):
     def reset(self, **kwargs):
         obs, info = self.env.reset(**kwargs)
         self._new_episode()
-        self.s_prev = self._s()
+        self.s_prev = self.s_best = self._s()
         return self._obs(obs, self.s_prev), info
 
     def step(self, action):
@@ -132,7 +135,12 @@ class ReferenceReward(gym.Wrapper):
         s = self._s()
         v_ref, beta_ref, _ = self.reference.at(s)
 
-        ds = float(np.clip(s - self.s_prev, 0.0, 5.0))
+        # only new ground counts; jumps > 5 m per step are seam artefacts
+        if s - self.s_prev <= 5.0:
+            ds = max(0.0, s - self.s_best)
+            self.s_best = max(self.s_best, s)
+        else:
+            ds = 0.0
         self.s_prev = s
         tracking = (np.exp(-((v - v_ref) / self.w_v) ** 2)
                     * np.exp(-((beta - beta_ref) / self.w_beta) ** 2))
