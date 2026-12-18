@@ -107,3 +107,57 @@ def test_exp07_speed_variant_has_its_own_folder():
     from experiments.exp07_cai_reference.config import make_cai_env, paths
     assert make_cai_env("easy", speed="cai").speed == "cai"
     assert paths("easy", "cai")["models"] != paths("easy")["models"]
+
+
+def make_bonus():
+    env = make_env()
+    return CaiDrift(env, Trajectory(load_reference(),
+                                    env.unwrapped.track.centerline),
+                    speed="cai", crash_penalty=-300.0, finish_bonus=300.0)
+
+
+def test_spin_costs_the_crash_penalty():
+    env = make_bonus()
+    env.reset()
+    env.unwrapped.sim.agents[0].state[6] = -np.radians(120)
+    _, r, term, _, _ = env.step(np.array([0.0, 0.0]))
+    assert term and r == -300.0
+
+
+def test_leaving_the_track_costs_the_crash_penalty():
+    env = make_bonus()
+    # 4.9 m left of the centreline, heading out of the road at speed
+    env.reset(options={"state": [-4.9, 5.0, 0.0, 15.0, np.pi / 2 + 1.2,
+                                 0.0, 0.0]})
+    for _ in range(5):
+        _, r, term, _, info = env.step(np.array([0.0, 0.0]))
+        if term:
+            break
+    assert term and not info.get("finished") and r == -300.0
+
+
+def test_reaching_the_finish_pays_the_bonus():
+    env = make_bonus()
+    # on the exit straight just before the finish line, heading south
+    env.reset(options={"state": [-20.0, 1.0, 0.0, 10.0, -np.pi / 2,
+                                 0.0, 0.0]})
+    for _ in range(5):
+        _, r, term, _, info = env.step(np.array([0.0, 0.0]))
+        if term:
+            break
+    assert info["finished"] and r > 300.0
+
+
+def test_without_penalty_and_bonus_nothing_changes():
+    env = make()
+    env.reset()
+    env.unwrapped.sim.agents[0].state[6] = -np.radians(120)
+    _, r, term, _, _ = env.step(np.array([0.0, 0.0]))
+    assert term and r != -300.0
+
+
+def test_exp07_bonus_variant():
+    from experiments.exp07_cai_reference.config import make_cai_env, paths
+    env = make_cai_env("easy", speed="cai_bonus")
+    assert env.speed == "cai" and env.crash_penalty == -300.0
+    assert paths("easy", "cai_bonus")["models"].parts[-2] == "easy_cai_speed_bonus"

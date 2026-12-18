@@ -20,13 +20,19 @@ NET_ARCH = dict(pi=[512, 256], qf=[256, 256])
 BATCH_SIZE = 512
 
 
-SPEED_REWARDS = ("capped", "cai")
+# capped: our default (speed factor capped at the target, speed term)
+# cai: Cai's uncapped speed factor v
+# cai_bonus: Cai's speed factor plus -300 for crash/spin, +300 for finish
+SPEED_REWARDS = ("capped", "cai", "cai_bonus")
+CRASH_PENALTY, FINISH_BONUS = -300.0, 300.0
 
 
 def paths(reference, speed="capped"):
-    """Results folder per reference; Cai's uncapped speed reward gets its
-    own (e.g. results/exp07_cai_reference/easy_cai_speed/)."""
-    out = OUT / (reference if speed == "capped" else f"{reference}_cai_speed")
+    """Results folder per reference and speed reward, e.g.
+    results/exp07_cai_reference/easy_cai_speed_bonus/."""
+    suffix = {"capped": "", "cai": "_cai_speed",
+              "cai_bonus": "_cai_speed_bonus"}[speed]
+    out = OUT / f"{reference}{suffix}"
     return {"models": out / "models", "logs": out / "logs",
             "figures": out / "figures", "gifs": out / "gifs"}
 
@@ -40,6 +46,9 @@ def make_cai_env(reference="easy", speed="capped"):
     """Paper's hairpin (gravel, RWD, 55 km/h start); Cai's state, reward
     and action smoothing around the chosen reference trajectory."""
     env = make_env(surface="gravel", drive="rwd")
+    bonus = speed == "cai_bonus"
     return CaiDrift(env, Trajectory(get_reference(reference),
                                     env.unwrapped.track.centerline),
-                    speed=speed)
+                    speed="cai" if bonus else speed,
+                    crash_penalty=CRASH_PENALTY if bonus else None,
+                    finish_bonus=FINISH_BONUS if bonus else 0.0)

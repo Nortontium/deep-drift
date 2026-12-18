@@ -76,10 +76,15 @@ def cai_reward(e_y, e_psi_deg, e_beta_deg, v, v_ref, speed="capped"):
 class CaiDrift(gym.Wrapper):
     """Hairpin env -> Cai's 42-value state, smoothed actions and reward."""
 
-    def __init__(self, env, trajectory, spin_limit_deg=90.0, speed="capped"):
+    def __init__(self, env, trajectory, spin_limit_deg=90.0, speed="capped",
+                 crash_penalty=None, finish_bonus=0.0):
+        """crash_penalty: reward when the episode ends off track or in a
+        spin (None = keep the normal reward, as in Cai). finish_bonus:
+        added when the car reaches the finish."""
         super().__init__(env)
         self.tr = trajectory
         self.speed = speed
+        self.crash_penalty, self.finish_bonus = crash_penalty, finish_bonus
         self.spin_limit = np.radians(spin_limit_deg)
         self.dt = (env.get_wrapper_attr("action_repeat")
                    * env.unwrapped.timestep)
@@ -158,6 +163,11 @@ class CaiDrift(gym.Wrapper):
         self.peak_slip = max(self.peak_slip, abs(np.degrees(e["beta"])))
         info["spun"] = abs(e["beta"]) > self.spin_limit
         terminated = terminated or info["spun"]
+        finished = info.get("finished", False)
+        if terminated and not finished and self.crash_penalty is not None:
+            reward = float(self.crash_penalty)
+        if finished:
+            reward += self.finish_bonus
         if terminated or truncated:
             info["ep_mean_speed"] = float(np.mean(self.speeds))
             info["ep_peak_slip_deg"] = self.peak_slip

@@ -74,7 +74,8 @@ def evaluate_seed(s, reference, speed="capped"):
     finish_s = env.get_wrapper_attr("finish_s")
     ckpts = sorted(MODELS.glob(f"sac_seed{s}_*_steps.zip"),
                    key=lambda p: int(re.search(r"_(\d+)_steps", p.name)[1]))
-    ckpts.append(MODELS / f"sac_seed{s}_final.zip")
+    if (MODELS / f"sac_seed{s}_final.zip").exists():   # missing if stopped
+        ckpts.append(MODELS / f"sac_seed{s}_final.zip")
     episodes = []
     for path in ckpts:
         rec, steps, info = record_run(env, SACAgent(path))
