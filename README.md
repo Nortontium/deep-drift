@@ -22,7 +22,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 | `src/rollout.py` | Agent evaluation (not training): plays episodes with any agent (`act(obs)`) and records the same data, so all agents are compared the same way |
 | `src/plotting.py` | Same figures for every experiment: trajectories, slip angle, learning curve |
 | `experiments/expNN_name/` | `run.py` per experiment (RL: `train.py` + `evaluate.py`) |
-| `results/expNN_name/figures/` | Figures of that experiment (keep few; models and logs are not committed) |
+| `results/expNN_name/` | Per experiment: `README.md` (question, setup, result), `figures/`, `gifs/` (runs to watch and compare); models and logs are not committed |
 
 | Experiment | What |
 |---|---|
