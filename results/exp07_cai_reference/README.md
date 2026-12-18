@@ -11,7 +11,7 @@
 | Run 1 (`easy_run1_no_spin_limit/`) | capped speed, no spin limit | finishes from 50k on, final 11.7 s, but with a 360° pirouette at the apex at ≈ 12 km/h |
 | **Run 2 (`easy/`)** | capped speed, spin limit | **clean drift: finishes from 50k on, final 10.35 s, slip 22–34° through the corner, line error 0.26 m, heading error 2.6°, no spin** |
 | Speed run (`easy_cai_speed/`) | Cai's uncapped speed factor, spin limit | **never finished: 0 of ≈ 6,000 episodes in 200k steps** (stopped there). Drifts like the target (≈ 30° slip) but barely brakes (≈ 45–52 km/h where the target is 11–15), off at s ≈ 44 m every time. With γ = 0.98 and no crash penalty, full speed then off the track pays about as much as braking and finishing |
-| Speed run with bonus (`easy_cai_speed_bonus/`) | Cai's uncapped speed factor, −300 off track/spin, +300 finish, spin limit, stop rule | in progress |
+| Speed run with bonus (`easy_cai_speed_bonus/`) | Cai's uncapped speed factor, −300 off track/spin, +300 finish, spin limit, stop rule | **never finished, stopped at 75k.** Flipped to the other extreme: crawls (≈ 5 km/h) to the 40 s time limit; the 75k model brakes to a standstill at s = 33 m. The time limit costs nothing, a crash 300, and the +300 at the finish is too far away (discounted) to pull it through |
 | Paper line (`paper/`) | as run 2, target = Tavernini's optimum (54°, 14 km/h) | in progress |
 
 Run 2 is the first time an agent drives a drift through the hairpin on the line. It carries 17–18 km/h through the apex instead of the target's 11–13 km/h, which is where it beats the target's time. One seed so far; the 3-seed proof experiment is still open.
