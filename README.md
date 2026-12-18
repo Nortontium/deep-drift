@@ -53,6 +53,8 @@ python -m experiments.exp06_reference_driver.run --reference easy
 python -m experiments.exp07_cai_reference.train        # easy reference, 300k steps ≈ 35 min
 python -m experiments.exp07_cai_reference.evaluate     # figures + GIF
 python -m experiments.exp07_cai_reference.train --reference paper   # full paper manoeuvre
+python -m experiments.exp07_cai_reference.train_seeds  # proof experiment: 3 seeds in parallel, stop rule
+python -m experiments.exp07_cai_reference.evaluate --seeds 0 1 2
 ```
 
 Tests: `python -m pytest`.

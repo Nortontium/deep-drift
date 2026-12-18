@@ -4,11 +4,16 @@ et al.'s trajectory-following method (adapted, see src/envs/cai.py)?
 Run from the repo root:
     python -m experiments.exp07_cai_reference.train            # easy, 300k ≈ 35 min
     python -m experiments.exp07_cai_reference.train --reference paper
+Proof experiments ("does it work at all?"), 3 seeds in parallel with
+the stop rule (see src/training.py):
+    python -m experiments.exp07_cai_reference.train_seeds
 Then evaluate (same --reference):
     python -m experiments.exp07_cai_reference.evaluate
 """
 
 import argparse
+
+import torch
 
 from experiments.exp07_cai_reference.config import (
     BATCH_SIZE, NET_ARCH, REFERENCES, make_cai_env, paths)
@@ -22,12 +27,19 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--device", default="cpu")  # "cuda" on the server
     parser.add_argument("--reference", choices=REFERENCES, default="easy")
+    parser.add_argument("--stop-rule", action="store_true",
+                        help="stop once all runs finish and time is flat")
+    parser.add_argument("--threads", type=int, default=0,
+                        help="torch threads (1 when running seeds in parallel)")
     args = parser.parse_args()
+    if args.threads:
+        torch.set_num_threads(args.threads)
     p = paths(args.reference)
     train_sac(make_cai_env(args.reference), p["logs"], p["models"],
               args.steps, args.seed,
               args.device, episode_keys=REWARD_KEYS,
-              batch_size=BATCH_SIZE, net_arch=NET_ARCH)
+              batch_size=BATCH_SIZE, net_arch=NET_ARCH,
+              stop_rule=args.stop_rule)
 
 
 if __name__ == "__main__":
