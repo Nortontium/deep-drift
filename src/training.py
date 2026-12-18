@@ -10,7 +10,7 @@ EPISODE_KEYS = ("ep_mean_slip_deg", "ep_mean_speed", "ep_hold_s")
 
 
 def train_sac(env, logs, models, steps, seed=0, device="cpu",
-              checkpoint_every=25_000):
+              checkpoint_every=25_000, episode_keys=EPISODE_KEYS):
     """Train SAC with the hyperparameters from docs/CONTEXT.md.
 
     logs/seedN/train.monitor.csv  one row per episode (return, length,
@@ -23,7 +23,7 @@ def train_sac(env, logs, models, steps, seed=0, device="cpu",
     run_logs.mkdir(parents=True, exist_ok=True)
     # fixed file name: given a bare folder, Monitor would switch to
     # folder/monitor.csv once the folder exists
-    env = Monitor(env, str(run_logs / "train"), info_keywords=EPISODE_KEYS)
+    env = Monitor(env, str(run_logs / "train"), info_keywords=episode_keys)
 
     # Fuchs et al., Haarnoja et al.
     model = SAC(
