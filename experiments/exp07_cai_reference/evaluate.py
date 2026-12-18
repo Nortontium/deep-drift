@@ -11,7 +11,7 @@ the same and the policy deterministic, so one run per checkpoint.
 
 Run from the repo root after training:
     python -m experiments.exp07_cai_reference.evaluate
-    python -m experiments.exp07_cai_reference.evaluate --seed 1
+    python -m experiments.exp07_cai_reference.evaluate --reference paper
 """
 
 import argparse
@@ -20,11 +20,10 @@ import re
 import numpy as np
 
 from experiments.exp07_cai_reference.config import (
-    FIGURES, LOGS, MODELS, make_cai_env)
+    REFERENCES, get_reference, make_cai_env, paths)
 from src.agents.sac_agent import SACAgent
 from src.animate import animate_run, record_run
 from src.plotting import plot_sac_internals, plot_training, plot_vs_reference
-from src.reference import load_reference
 
 PAPER = "9.215 s, peak |β| ≈ 54°, min ≈ 14 km/h, exit 44 km/h"
 
@@ -60,18 +59,21 @@ def to_episode(rec, info):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--reference", choices=REFERENCES, default="easy")
     args = parser.parse_args()
     s = args.seed
+    p = paths(args.reference)
+    LOGS, MODELS, FIGURES = p["logs"], p["models"], p["figures"]
 
     plot_training(LOGS / f"seed{s}" / "train.monitor.csv",
                   FIGURES / f"training_seed{s}.png",
-                  title=f"SAC training, Cai et al. on Tavernini's hairpin "
+                  title=f"SAC training, Cai et al., {args.reference} reference "
                         f"(seed {s})")
     plot_sac_internals(LOGS / f"seed{s}" / "progress.csv",
                        FIGURES / f"sac_internals_seed{s}.png",
                        title=f"SAC internals (seed {s})")
 
-    env = make_cai_env()
+    env = make_cai_env(args.reference)
     gk = env.unwrapped
     finish_s = env.get_wrapper_attr("finish_s")
     ckpts = sorted(MODELS.glob(f"sac_seed{s}_*_steps.zip"),
@@ -82,14 +84,18 @@ def main():
         rec, steps, info = record_run(env, SACAgent(path))
         episodes.append(to_episode(rec, info))
         print(f"{path.stem:>24}: {metrics(rec, steps, info)}")
-    print(f"{'paper':>24}: {PAPER}")
+    if args.reference == "paper":
+        print(f"{'paper':>24}: {PAPER}")
+    else:
+        print(f"{'easy reference':>24}: peak |β| 30°, min 25 km/h")
 
-    plot_vs_reference(gk.track, finish_s, load_reference(), episodes,
+    plot_vs_reference(gk.track, finish_s, get_reference(args.reference),
+                      episodes,
                       FIGURES / f"eval_seed{s}.png",
-                      title=f"SAC checkpoints vs. Tavernini (seed {s}; "
+                      title=f"SAC checkpoints vs. {args.reference} reference (seed {s}; "
                             f"red = off track, last = final model)")
     animate_run(gk.track, finish_s, env.tr, rec, FIGURES / f"run_seed{s}.gif",
-                title=f"exp07 final model (seed {s}): "
+                title=f"exp07 final model ({args.reference}, seed {s}): "
                       + ("finished in %.2f s" % info["time"]
                          if info.get("finished") else
                          "time up after %.2f s" % info["time"]

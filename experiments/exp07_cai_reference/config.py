@@ -1,25 +1,39 @@
-"""Shared settings for exp07 training and evaluation."""
+"""Shared settings for exp07 training and evaluation.
+
+Two references: "easy" (the paper's manoeuvre made milder: peak slip
+30°, slowest 25 km/h, line 75 % as far inside) and "paper" (Tavernini
+Fig. 9 as read). Each has its own results folder.
+"""
 
 from pathlib import Path
 
 from src.envs.cai import CaiDrift
 from src.envs.hairpin import make_env
-from src.reference import load_reference
+from src.reference import easy_reference, load_reference
 from src.reference.trajectory import Trajectory
 
+REFERENCES = ("easy", "paper")
 OUT = Path("results/exp07_cai_reference")
-MODELS = OUT / "models"
-LOGS = OUT / "logs"
-FIGURES = OUT / "figures"
 
 # Cai et al. 2020, Fig. 6 and Sec. IV-A
 NET_ARCH = dict(pi=[512, 256], qf=[256, 256])
 BATCH_SIZE = 512
 
 
-def make_cai_env():
+def paths(reference):
+    out = OUT / reference
+    return {"models": out / "models", "logs": out / "logs",
+            "figures": out / "figures"}
+
+
+def get_reference(reference):
+    ref = load_reference()
+    return easy_reference(ref) if reference == "easy" else ref
+
+
+def make_cai_env(reference="easy"):
     """Paper's hairpin (gravel, RWD, 55 km/h start); Cai's state, reward
-    and action smoothing around Tavernini's reference trajectory."""
+    and action smoothing around the chosen reference trajectory."""
     env = make_env(surface="gravel", drive="rwd")
-    return CaiDrift(env, Trajectory(load_reference(),
+    return CaiDrift(env, Trajectory(get_reference(reference),
                                     env.unwrapped.track.centerline))

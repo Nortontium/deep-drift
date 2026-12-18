@@ -49,8 +49,10 @@ Experiments run from the repo root:
 ```bash
 python -m experiments.exp02_simple_hairpin.run
 python -m experiments.exp06_reference_driver.run       # ≈ 20 s
-python -m experiments.exp07_cai_reference.train        # 300k steps ≈ 35 min
+python -m experiments.exp06_reference_driver.run --reference easy
+python -m experiments.exp07_cai_reference.train        # easy reference, 300k steps ≈ 35 min
 python -m experiments.exp07_cai_reference.evaluate     # figures + GIF
+python -m experiments.exp07_cai_reference.train --reference paper   # full paper manoeuvre
 ```
 
 Tests: `python -m pytest`.

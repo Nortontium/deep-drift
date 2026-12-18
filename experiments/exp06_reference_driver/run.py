@@ -8,9 +8,11 @@ Success shows the manoeuvre exists in the simulator; failure only shows
 that this driver can't do it.
 
 Run from the repo root:
-    python -m experiments.exp06_reference_driver.run
+    python -m experiments.exp06_reference_driver.run                  # paper
+    python -m experiments.exp06_reference_driver.run --reference easy
 """
 
+import argparse
 import itertools
 from pathlib import Path
 
@@ -19,7 +21,7 @@ import numpy as np
 from src.agents.reference_driver import ReferenceDriver
 from src.envs.hairpin import make_env
 from src.plotting import plot_vs_reference
-from src.reference import load_reference
+from src.reference import easy_reference, load_reference
 from src.rollout import run_episode
 
 K_BETA = [0.5, 1.0, 2.0, 4.0]
@@ -40,8 +42,14 @@ def summary(ep):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reference", choices=("paper", "easy"),
+                        default="paper")
+    args = parser.parse_args()
     env = make_env(surface="gravel", drive="rwd")
     ref = load_reference()
+    if args.reference == "easy":
+        ref = easy_reference(ref)
     runs = []
     for gains in itertools.product(K_BETA, K_N, K_C, K_V):
         kb, kn, kc, kv = gains
@@ -56,13 +64,18 @@ def main():
     print(f"{n_fin}/{len(runs)} settings finished. Best 5:")
     for (kb, kn, kc, kv), ep in runs[:5]:
         print(f"  k_beta {kb}, k_n {kn}, k_c {kc}, k_v {kv}: {summary(ep)}")
-    print("  paper (Tavernini Fig. 9, Table 4):        9.215 s, "
-          "peak |β| ≈ 54° at s ≈ 40 m, min ≈ 14 km/h, exit 44 km/h")
+    if args.reference == "paper":
+        print("  paper (Tavernini Fig. 9, Table 4):        9.215 s, "
+              "peak |β| ≈ 54° at s ≈ 40 m, min ≈ 14 km/h, exit 44 km/h")
+    else:
+        print("  easy reference:                           "
+              "peak |β| 30° at s ≈ 40 m, min 25 km/h")
 
     (kb, kn, kc, kv), best = runs[0]
     plot_vs_reference(env.unwrapped.track, env.finish_s, ref, [best],
-                      OUT / "best_run.png",
-                      title=f"Reference driver, best of {len(runs)} "
+                      OUT / ("best_run.png" if args.reference == "paper"
+                             else "best_run_easy.png"),
+                      title=f"Reference driver ({args.reference}), best of {len(runs)} "
                             f"(k_beta {kb}, k_n {kn}, k_c {kc}, k_v {kv})")
 
 

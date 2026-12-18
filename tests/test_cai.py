@@ -69,3 +69,11 @@ def test_furthest_reference_point_is_not_clipped():
     obs, _ = env.reset()
     ahead = obs[12:].reshape(10, 3)
     assert np.all(np.abs(ahead[:, :2]) < 0.95)   # 30 m ahead fits the scale
+
+
+def test_exp07_env_uses_the_chosen_reference():
+    from experiments.exp07_cai_reference.config import make_cai_env, paths
+    easy, paper = make_cai_env("easy"), make_cai_env("paper")
+    assert np.isclose(np.degrees(np.abs(easy.tr.beta).max()), 30.0)
+    assert np.degrees(np.abs(paper.tr.beta).max()) > 50.0
+    assert paths("easy")["models"] != paths("paper")["models"]

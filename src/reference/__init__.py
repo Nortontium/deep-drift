@@ -38,3 +38,21 @@ def load_reference(path=DEFAULT_PATH, line_path=LINE_PATH):
                                 skiprows=4, unpack=True)
     return Reference(s, v_kmh / 3.6, -np.radians(beta_deg),
                      -np.radians(delta_deg), line_s, line_n)
+
+
+def easy_reference(paper, peak_slip_deg=30.0, min_speed_kmh=25.0,
+                   line_scale=0.75):
+    """A milder version of the paper's manoeuvre, same pattern.
+
+    Slip and steering are scaled so the peak slip is ``peak_slip_deg``
+    (Tavernini's Fig. 1 rally driver: 25°, Cai et al.: 23-29°); speed is
+    mapped linearly so the slowest point is ``min_speed_kmh`` (Fig. 1
+    driver: 26 km/h) while the entry speed stays; the line keeps its
+    shape but cuts ``line_scale`` as far inside.
+    """
+    k_slip = np.radians(peak_slip_deg) / np.abs(paper.beta).max()
+    v0, v_min = paper.v.max(), paper.v.min()
+    v_new_min = min_speed_kmh / 3.6
+    v = v_new_min + (paper.v - v_min) * (v0 - v_new_min) / (v0 - v_min)
+    return Reference(paper.s, v, paper.beta * k_slip, paper.delta * k_slip,
+                     paper.line_s, paper.n * line_scale)
