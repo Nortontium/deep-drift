@@ -5,3 +5,6 @@ __pycache__/
 .DS_Store
 results/*/models/
 results/*/logs/
+
+# Reference papers: copyrighted, kept locally only (Tavernini 2013 etc.)
+papers/
