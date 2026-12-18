@@ -21,7 +21,7 @@ import re
 import numpy as np
 
 from experiments.exp07_cai_reference.config import (
-    REFERENCES, get_reference, make_cai_env, paths)
+    REFERENCES, SPEED_REWARDS, get_reference, make_cai_env, paths)
 from src.agents.sac_agent import SACAgent
 from src.animate import animate_run, record_run
 from src.plotting import plot_sac_internals, plot_training, plot_vs_reference
@@ -58,8 +58,8 @@ def to_episode(rec, info):
             "off_track": not (info.get("finished") or info.get("truncated"))}
 
 
-def evaluate_seed(s, reference):
-    p = paths(reference)
+def evaluate_seed(s, reference, speed="capped"):
+    p = paths(reference, speed)
     LOGS, MODELS, FIGURES = p["logs"], p["models"], p["figures"]
     plot_training(LOGS / f"seed{s}" / "train.monitor.csv",
                   FIGURES / f"training_seed{s}.png",
@@ -69,7 +69,7 @@ def evaluate_seed(s, reference):
                        FIGURES / f"sac_internals_seed{s}.png",
                        title=f"SAC internals (seed {s})")
 
-    env = make_cai_env(reference)
+    env = make_cai_env(reference, speed)
     gk = env.unwrapped
     finish_s = env.get_wrapper_attr("finish_s")
     ckpts = sorted(MODELS.glob(f"sac_seed{s}_*_steps.zip"),
@@ -101,11 +101,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", type=int, nargs="+", default=[0])
     parser.add_argument("--reference", choices=REFERENCES, default="easy")
+    parser.add_argument("--speed-reward", choices=SPEED_REWARDS,
+                        default="capped",
+                        help="capped (default) or cai: Cai's uncapped factor v")
     args = parser.parse_args()
     finals = {}
     for s in args.seeds:
         print(f"--- seed {s}")
-        finals[s] = evaluate_seed(s, args.reference)
+        finals[s] = evaluate_seed(s, args.reference, args.speed_reward)
     print("--- final models")
     for s, m in finals.items():
         print(f"seed {s}: {m}")

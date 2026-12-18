@@ -95,3 +95,15 @@ def test_normal_drift_does_not_end_the_episode():
     env.unwrapped.sim.agents[0].state[6] = -np.radians(40)
     _, _, term, _, info = env.step(np.array([0.0, 0.0]))
     assert not term and not info["spun"]
+
+
+def test_cai_speed_reward_pays_for_going_faster():
+    at_ref = cai_reward(0.0, 0.0, 0.0, v=10.0, v_ref=10.0, speed="cai")
+    faster = cai_reward(0.0, 0.0, 0.0, v=15.0, v_ref=10.0, speed="cai")
+    assert np.isclose(faster, 1.5 * at_ref)          # r = v * (...), uncapped
+
+
+def test_exp07_speed_variant_has_its_own_folder():
+    from experiments.exp07_cai_reference.config import make_cai_env, paths
+    assert make_cai_env("easy", speed="cai").speed == "cai"
+    assert paths("easy", "cai")["models"] != paths("easy")["models"]

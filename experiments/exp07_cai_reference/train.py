@@ -16,7 +16,7 @@ import argparse
 import torch
 
 from experiments.exp07_cai_reference.config import (
-    BATCH_SIZE, NET_ARCH, REFERENCES, make_cai_env, paths)
+    BATCH_SIZE, NET_ARCH, REFERENCES, SPEED_REWARDS, make_cai_env, paths)
 from src.envs.cai import REWARD_KEYS
 from src.training import train_sac
 
@@ -27,6 +27,9 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--device", default="cpu")  # "cuda" on the server
     parser.add_argument("--reference", choices=REFERENCES, default="easy")
+    parser.add_argument("--speed-reward", choices=SPEED_REWARDS,
+                        default="capped",
+                        help="capped (default) or cai: Cai's uncapped factor v")
     parser.add_argument("--stop-rule", action="store_true",
                         help="stop once all runs finish and time is flat")
     parser.add_argument("--threads", type=int, default=0,
@@ -34,8 +37,9 @@ def main():
     args = parser.parse_args()
     if args.threads:
         torch.set_num_threads(args.threads)
-    p = paths(args.reference)
-    train_sac(make_cai_env(args.reference), p["logs"], p["models"],
+    p = paths(args.reference, args.speed_reward)
+    train_sac(make_cai_env(args.reference, args.speed_reward),
+              p["logs"], p["models"],
               args.steps, args.seed,
               args.device, episode_keys=REWARD_KEYS,
               batch_size=BATCH_SIZE, net_arch=NET_ARCH,

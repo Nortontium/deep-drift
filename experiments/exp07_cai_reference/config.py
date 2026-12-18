@@ -20,8 +20,13 @@ NET_ARCH = dict(pi=[512, 256], qf=[256, 256])
 BATCH_SIZE = 512
 
 
-def paths(reference):
-    out = OUT / reference
+SPEED_REWARDS = ("capped", "cai")
+
+
+def paths(reference, speed="capped"):
+    """Results folder per reference; Cai's uncapped speed reward gets its
+    own (e.g. results/exp07_cai_reference/easy_cai_speed/)."""
+    out = OUT / (reference if speed == "capped" else f"{reference}_cai_speed")
     return {"models": out / "models", "logs": out / "logs",
             "figures": out / "figures"}
 
@@ -31,9 +36,10 @@ def get_reference(reference):
     return easy_reference(ref) if reference == "easy" else ref
 
 
-def make_cai_env(reference="easy"):
+def make_cai_env(reference="easy", speed="capped"):
     """Paper's hairpin (gravel, RWD, 55 km/h start); Cai's state, reward
     and action smoothing around the chosen reference trajectory."""
     env = make_env(surface="gravel", drive="rwd")
     return CaiDrift(env, Trajectory(get_reference(reference),
-                                    env.unwrapped.track.centerline))
+                                    env.unwrapped.track.centerline),
+                    speed=speed)

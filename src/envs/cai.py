@@ -53,13 +53,21 @@ def angle_reward(x_deg):
     return float(-np.exp(-K2_ANGLE * (180.0 - abs(x))))
 
 
-def cai_reward(e_y, e_psi_deg, e_beta_deg, v, v_ref):
-    """Cai Eq. (7), adapted: speed factor capped at v_ref, speed term."""
+def cai_reward(e_y, e_psi_deg, e_beta_deg, v, v_ref, speed="capped"):
+    """Cai Eq. (7).
+
+    speed="capped" (our default): factor min(v, v_ref) plus a speed-error
+    term, so going faster than the reference does not pay.
+    speed="cai": Cai's original, factor v uncapped, no speed term.
+    """
     parts = (W_EY * np.exp(-K1_EY * abs(e_y))
              + W_EPSI * angle_reward(e_psi_deg)
-             + W_EBETA * angle_reward(e_beta_deg)
-             + W_EV * np.exp(-K_EV * abs(v - v_ref)))
-    r = min(v, v_ref) * parts
+             + W_EBETA * angle_reward(e_beta_deg))
+    if speed == "capped":
+        parts += W_EV * np.exp(-K_EV * abs(v - v_ref))
+        r = min(v, v_ref) * parts
+    else:
+        r = v * parts
     if v < 0.5 * v_ref:
         r *= 0.5
     return float(r)
@@ -68,9 +76,10 @@ def cai_reward(e_y, e_psi_deg, e_beta_deg, v, v_ref):
 class CaiDrift(gym.Wrapper):
     """Hairpin env -> Cai's 42-value state, smoothed actions and reward."""
 
-    def __init__(self, env, trajectory, spin_limit_deg=90.0):
+    def __init__(self, env, trajectory, spin_limit_deg=90.0, speed="capped"):
         super().__init__(env)
         self.tr = trajectory
+        self.speed = speed
         self.spin_limit = np.radians(spin_limit_deg)
         self.dt = (env.get_wrapper_attr("action_repeat")
                    * env.unwrapped.timestep)
@@ -142,7 +151,8 @@ class CaiDrift(gym.Wrapper):
         obs = self._measure()
         e = self.errors
         reward = cai_reward(e["e_y"], np.degrees(e["e_psi"]),
-                            np.degrees(e["e_beta"]), e["v"], e["v_ref"])
+                            np.degrees(e["e_beta"]), e["v"], e["v_ref"],
+                            speed=self.speed)
         self.speeds.append(e["v"])
         self.cte.append(abs(e["e_y"]))
         self.peak_slip = max(self.peak_slip, abs(np.degrees(e["beta"])))
