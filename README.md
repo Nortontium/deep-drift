@@ -31,6 +31,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 | `exp03_drift_feasibility` | SAC on a gravel circle, rewarded for holding β ≈ 25° (plan step 2) |
 | `exp04_drift_physics_check` | No RL: can a steady 25° drift be held at all? (yes, with feedback) |
 | `exp05_drift_hold` | SAC starting already in a drift: from when on can it hold it? |
+| `exp06_reference_driver` | Hand-written driver following Tavernini's fastest gravel manoeuvre (none of 108 settings finishes) |
 
 ## Quick start
 

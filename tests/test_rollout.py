@@ -13,3 +13,12 @@ def test_rollout_records_arc_length():
     assert len(ep["s"]) == len(ep["x"])
     assert ep["s"][0] < 0.5
     assert np.all(np.diff(ep["s"][:10]) > 0)   # moving forward at 55 km/h
+
+
+def test_track_s_near_start_is_not_loop_end():
+    import numpy as np
+    from src.envs.base import track_s
+    env = make_env()
+    # 2 m left of the start: nearest centreline point is on the loop's seam
+    env.reset(options={"state": [-2.0, 0.0, 0.0, 15.0, np.pi / 2, 0.0, 0.0]})
+    assert abs(track_s(env.unwrapped)) < 1.0
