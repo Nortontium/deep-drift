@@ -40,19 +40,22 @@ def load_reference(path=DEFAULT_PATH, line_path=LINE_PATH):
                      -np.radians(delta_deg), line_s, line_n)
 
 
-def easy_reference(paper, peak_slip_deg=30.0, min_speed_kmh=25.0,
+def easy_reference(paper, peak_slip_deg=30.0, apex_speed_scale=0.8,
                    line_scale=0.75):
     """A milder version of the paper's manoeuvre, same pattern.
 
     Slip and steering are scaled so the peak slip is ``peak_slip_deg``
-    (Tavernini's Fig. 1 rally driver: 25°, Cai et al.: 23-29°); speed is
-    mapped linearly so the slowest point is ``min_speed_kmh`` (Fig. 1
-    driver: 26 km/h) while the entry speed stays; the line keeps its
-    shape but cuts ``line_scale`` as far inside.
+    (Tavernini's Fig. 1 rally driver: 25°, Cai et al.: 23-29°). On the
+    gravel tyre grip grows with slip, so a gentler drift has less grip and
+    must be slower: the corner speed is scaled down towards
+    ``apex_speed_scale`` at the slowest point (entry speed unchanged).
+    With 0.8 the line needs about the same share of the available grip as
+    the paper's (rough check with the tyre curve: 0.66 vs 0.67). The line
+    keeps its shape but cuts ``line_scale`` as far inside.
     """
     k_slip = np.radians(peak_slip_deg) / np.abs(paper.beta).max()
-    v0, v_min = paper.v.max(), paper.v.min()
-    v_new_min = min_speed_kmh / 3.6
-    v = v_new_min + (paper.v - v_min) * (v0 - v_new_min) / (v0 - v_min)
+    # 0 where the paper is at entry speed, 1 at its slowest point
+    w = (paper.v.max() - paper.v) / (paper.v.max() - paper.v.min())
+    v = paper.v * (1 - w * (1 - apex_speed_scale))
     return Reference(paper.s, v, paper.beta * k_slip, paper.delta * k_slip,
                      paper.line_s, paper.n * line_scale)

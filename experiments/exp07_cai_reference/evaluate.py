@@ -87,7 +87,8 @@ def main():
     if args.reference == "paper":
         print(f"{'paper':>24}: {PAPER}")
     else:
-        print(f"{'easy reference':>24}: peak |β| 30°, min 25 km/h")
+        print(f"{'easy reference':>24}: 11.3 s along its line, "
+              "peak |β| 30°, min ≈ 11 km/h")
 
     plot_vs_reference(gk.track, finish_s, get_reference(args.reference),
                       episodes,

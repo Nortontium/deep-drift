@@ -10,10 +10,12 @@ def test_peak_slip_is_30_degrees():
     assert np.isclose(np.degrees(np.abs(easy.beta).max()), 30.0)
 
 
-def test_slowest_point_is_25_kmh_and_start_unchanged():
+def test_corner_is_slower_and_start_unchanged():
+    # less slip = less grip on gravel, so the gentler drift must be slower
     paper, easy = load_reference(), easy_reference(load_reference())
-    assert np.isclose(easy.v.min() * 3.6, 25.0)
+    assert np.isclose(easy.v.min(), 0.8 * paper.v.min())
     assert np.isclose(easy.v[0], paper.v[0])          # still 55 km/h
+    assert np.all(easy.v <= paper.v + 1e-9)
 
 
 def test_same_pattern_where_and_when():

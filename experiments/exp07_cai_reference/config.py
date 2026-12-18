@@ -1,8 +1,8 @@
 """Shared settings for exp07 training and evaluation.
 
 Two references: "easy" (the paper's manoeuvre made milder: peak slip
-30°, slowest 25 km/h, line 75 % as far inside) and "paper" (Tavernini
-Fig. 9 as read). Each has its own results folder.
+30°, slowest ≈ 11 km/h, line 75 % as far inside; see easy_reference) and
+"paper" (Tavernini Fig. 9 as read). Each has its own results folder.
 """
 
 from pathlib import Path

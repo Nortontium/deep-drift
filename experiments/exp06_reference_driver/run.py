@@ -69,7 +69,7 @@ def main():
               "peak |β| ≈ 54° at s ≈ 40 m, min ≈ 14 km/h, exit 44 km/h")
     else:
         print("  easy reference:                           "
-              "peak |β| 30° at s ≈ 40 m, min 25 km/h")
+              "11.3 s, peak |β| 30° at s ≈ 40 m, min ≈ 11 km/h")
 
     (kb, kn, kc, kv), best = runs[0]
     plot_vs_reference(env.unwrapped.track, env.finish_s, ref, [best],
