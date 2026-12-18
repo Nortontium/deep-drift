@@ -1,4 +1,5 @@
-"""Single 180° hairpin track after Tavernini et al. 2013 (radius 10 m).
+"""Single 180° hairpin track as in Tavernini et al. 2013, Section 4:
+radius 10 m on the centre line, 30 m straights, 10 m road width.
 
 Gym-Khana only supports closed loops, so the track is a stadium: entry
 straight, the hairpin, exit straight, and a second U-turn back to the
@@ -24,7 +25,7 @@ def _line(p0, p1, ds):
     return np.asarray(p0) + t * np.subtract(p1, p0)
 
 
-def hairpin_waypoints(radius=10.0, straight=20.0, ds=0.5):
+def hairpin_waypoints(radius=10.0, straight=30.0, ds=0.5):
     """Stadium loop: north, left U-turn (the hairpin), south, U-turn home."""
     r, L = radius, straight
     return np.concatenate([
@@ -35,7 +36,7 @@ def hairpin_waypoints(radius=10.0, straight=20.0, ds=0.5):
     ])
 
 
-def make_hairpin_track(radius=10.0, straight=20.0, width=8.0):
+def make_hairpin_track(radius=10.0, straight=30.0, width=10.0):
     """Gym-Khana Track with the hairpin centreline and constant width.
 
     Returns ``(track, finish_s)``: finish_s is the arc length at the

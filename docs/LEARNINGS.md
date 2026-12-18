@@ -18,14 +18,27 @@ Important findings for future implementations and optimisations. Short entries o
 - **RWD wheelspin ran away** (wheel surface speed > 500 m/s): Gym-Khana's engine torque `m · R_w · accel` ignores wheel speed, and `v_switch` limits power by *car* speed only. Fixed with an engine power limit at the driven wheels, `torque · ω ≤ P` plus rev limiter (`max_drive_accel`, applied each physics step in `CarEnv.step` in `src/envs/base.py`). Wheel now settles at ≈ 33 m/s surface speed: on gravel only ≈ 0.6 × rear axle load ≈ 2.3 m/s² is transferable, 110 kW is more, so the surplus becomes slip. Traction control was rejected on purpose: it would take away what the agent should learn.
 - Straight-line braking on gravel reaches about 5.5 m/s².
 
-## Baselines (gravel hairpin, RWD, 55 km/h rolling start)
+## Differences to Tavernini's model (cannot be matched in Gym-Khana)
+
+Track (30 m straights, 10 m road, finish at 10π + 60 m), mass, inertias, CoM position and height, wheel radius, 110 kW, brake split (60 % front) and tyre curves match Tavernini et al. 2013 (Table 2, Section 4). These do not:
+
+- **Air drag** (K_D = 0.2107 kg/m) is missing. About 50 N at 55 km/h, small.
+- **Tyre relaxation length** (0.5 m) is missing: Gym-Khana's tyre forces react instantly.
+- **Suspension time lag** (τ_N = 0.25 s) is missing: load transfer is instantaneous. The car may react more nervously than the paper's.
+- **Combined slip:** paper uses the similarity method, Gym-Khana PAC2002 with its own combined-slip factors.
+- **Driver limits:** the paper limits steering angle, steering rate and torque rate but gives no numbers. We keep s_max 0.91 rad and 1 rad/s.
+- **Finish condition:** the paper requires driving straight and parallel to the centre line at the finish; we only check crossing the line.
+- The car values (brake split 0.6, axle inertia 1.8, `h_cg` 0.5) also apply to the circle: exp03–exp05 were run before this change (brake split 0.76, axle inertia 1.7).
+
+## Baselines (gravel hairpin as in the paper, RWD, 55 km/h rolling start)
 
 | Agent | Result |
 |---|---|
 | Random (exp01) | 0/50 finished; random steering averages out, the car goes straight off at the start of the curve |
-| Simple, a_lat 2.5 (exp02) | finished in **12.83 s**, max slip 18°; spins from a_lat 3 on (no counter-steer, not wheelspin: unchanged by the power limit) |
+| Simple, a_lat 2.0 (exp02) | finished in **18.11 s**, max slip 32°; off track from a_lat 2.5 on |
+| **Paper optimum** (Tavernini Table 4) | **9.215 s**, exit 44 km/h, peak slip > 50° |
 
-SAC has to beat 12.83 s.
+On the 20 m / 8 m track the simple agent reached 12.83 s. The longer track alone makes it much worse, the car values change nothing (checked by swapping them back). Cause: on the 30 m exit straight the 30 m look-ahead sees no curve, so the agent goes full throttle at ≈ 3 m/s while still turning; the rear wheels spin (8.6 m/s surface speed at 5 m/s) and the car power-oversteers to 20–30° slip. On the shorter track the closing turn kept it slow.
 
 ## RL findings
 

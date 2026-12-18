@@ -68,6 +68,11 @@ def tavernini_params(surface="gravel", drive="rwd", steer_rate=1.0):
         "lf": 0.96,
         "lr": 1.53,
         "h_s": 0.5,
+        "h_cg": 0.5,          # Tavernini Table 2 (preset 0.56)
+        "I_y_w": 1.8,         # axle inertia, Tavernini Table 2 (preset 1.7)
+        # braking split k_t = 0.4 rear -> 60 % front, Tavernini Table 2
+        # (preset 0.76)
+        "T_sb": 0.6,
         "R_w": 0.28,
         "T_se": DRIVES[drive],
         "a_max": A_MAX,
