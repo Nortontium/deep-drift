@@ -28,7 +28,7 @@ def paths(reference, speed="capped"):
     own (e.g. results/exp07_cai_reference/easy_cai_speed/)."""
     out = OUT / (reference if speed == "capped" else f"{reference}_cai_speed")
     return {"models": out / "models", "logs": out / "logs",
-            "figures": out / "figures"}
+            "figures": out / "figures", "gifs": out / "gifs"}
 
 
 def get_reference(reference):

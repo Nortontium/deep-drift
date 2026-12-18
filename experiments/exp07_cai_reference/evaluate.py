@@ -3,8 +3,8 @@
 training_seedN.png       return, time on track, speed over training
 sac_internals_seedN.png  critic/actor loss, entropy coefficient
 eval_seedN.png           every checkpoint's run next to the paper
-run_seedN.gif            the final model driving, with the paper's line,
-                         a ghost of the paper's car and live curves
+gifs/run_seedN.gif       the final model driving, with the target line,
+                         a ghost of the target car and live curves
 
 Prints Cai et al.'s metrics (Table I) per checkpoint. The start is always
 the same and the policy deterministic, so one run per checkpoint.
@@ -85,7 +85,7 @@ def evaluate_seed(s, reference, speed="capped"):
                       episodes, FIGURES / f"eval_seed{s}.png",
                       title=f"SAC checkpoints vs. {reference} reference "
                             f"(seed {s}; red = off track, last = final model)")
-    animate_run(gk.track, finish_s, env.tr, rec, FIGURES / f"run_seed{s}.gif",
+    animate_run(gk.track, finish_s, env.tr, rec, p["gifs"] / f"run_seed{s}.gif",
                 title=f"exp07 final model ({reference}, seed {s}): "
                       + ("finished in %.2f s" % info["time"]
                          if info.get("finished") else
