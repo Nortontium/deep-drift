@@ -6,7 +6,31 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 **Question:** can an RL agent that is rewarded only for progress learn to drift on a gravel rally track on its own, and get faster by doing it?
 
 - [`docs/CONTEXT.md`](docs/CONTEXT.md): what we found out so far: papers, why rally, the environment (Gym-Khana), the RL setup (SAC) and the plan
+- [`docs/LEARNINGS.md`](docs/LEARNINGS.md): bugs, physics insights and baselines found while building
 - [`demo/`](demo): a first look at the environment you can run on your own machine
+
+## Structure
+
+| Path | Content |
+|---|---|
+| `src/envs/vehicle.py` | Tavernini's car and tyre curves (4 surfaces, RWD/AWD/FWD), engine power limit |
+| `src/envs/base.py` | Shared env: Gym-Khana setup, rolling start, 10 Hz actions, fixes |
+| `src/envs/track_builder.py` | Closed-loop track from centreline points |
+| `src/envs/hairpin/`, `src/envs/circle/` | Tracks with their `make_env()` |
+| `src/envs/rewards.py` | Reward wrappers (e.g. slip-angle reward for the drift test) |
+| `src/agents/` | Random, simple rule-based, trained SAC (`SACAgent`) |
+| `src/rollout.py` | Agent evaluation (not training): plays episodes with any agent (`act(obs)`) and records the same data, so all agents are compared the same way |
+| `src/plotting.py` | Same figures for every experiment: trajectories, slip angle, learning curve |
+| `experiments/expNN_name/` | `run.py` per experiment (RL: `train.py` + `evaluate.py`) |
+| `results/expNN_name/figures/` | Figures of that experiment (keep few; models and logs are not committed) |
+
+| Experiment | What |
+|---|---|
+| `exp01_random_hairpin` | Random agent (baseline) |
+| `exp02_simple_hairpin` | Rule-based agent, sweep over cornering speed (12.83 s best) |
+| `exp03_drift_feasibility` | SAC on a gravel circle, rewarded for holding β ≈ 25° (plan step 2) |
+| `exp04_drift_physics_check` | No RL: can a steady 25° drift be held at all? (yes, with feedback) |
+| `exp05_drift_hold` | SAC starting already in a drift: from when on can it hold it? |
 
 ## Quick start
 
@@ -16,5 +40,12 @@ Needs Python 3.10–3.12.
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cd demo && python demo.py
 ```
+
+Experiments run from the repo root:
+
+```bash
+python -m experiments.exp02_simple_hairpin.run
+```
+
+The Gym-Khana demo runs from its folder: `cd demo && python demo.py`.
