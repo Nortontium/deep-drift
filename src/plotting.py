@@ -62,26 +62,26 @@ def _read_csv(path, skip_header=0):
 def plot_training(monitor_csv, path, title="", slip_target=None,
                   dt=0.1, window=20):
     """Per episode over training (SB3 Monitor log): return, time on
-    track, mean slip angle and (if logged) mean speed."""
+    track, and whichever of mean slip, drift hold time, mean speed
+    were logged."""
     d = _read_csv(monitor_csv, skip_header=1)  # line 1 is a JSON comment
+    d["time"] = d["l"] * dt
     steps = np.cumsum(d["l"])
-    n = 4 if "ep_mean_speed" in d else 3
-    fig, axes = plt.subplots(n, 1, figsize=(8, 2.7 * n), sharex=True)
-    if n == 4:
-        _raw_and_smooth(axes[3], steps, d["ep_mean_speed"], window,
-                        "tab:green")
-        axes[3].set_ylabel("mean speed [m/s]")
-    _raw_and_smooth(axes[0], steps, d["r"], window)
-    axes[0].set_ylabel("episode return")
-    _raw_and_smooth(axes[1], steps, d["l"] * dt, window, "tab:orange")
-    axes[1].set_ylabel("time on track [s]")
-    if "ep_mean_slip_deg" in d:
-        _raw_and_smooth(axes[2], steps, d["ep_mean_slip_deg"], window,
-                        "tab:purple")
-    if slip_target is not None:
-        axes[2].axhline(slip_target, color="k", ls="--", lw=0.8,
-                        label="target")
-    axes[2].set_ylabel("mean slip angle β [°]")
+    panels = [(k, label, c) for k, label, c in (
+        ("r", "episode return", "tab:blue"),
+        ("time", "time on track [s]", "tab:orange"),
+        ("ep_mean_slip_deg", "mean slip angle β [°]", "tab:purple"),
+        ("ep_hold_s", "drift held [s]", "tab:red"),
+        ("ep_mean_speed", "mean speed [m/s]", "tab:green"),
+    ) if k in d]
+    fig, axes = plt.subplots(len(panels), 1, figsize=(8, 2.6 * len(panels)),
+                             sharex=True)
+    for ax, (key, label, color) in zip(axes, panels):
+        _raw_and_smooth(ax, steps, d[key], window, color)
+        ax.set_ylabel(label)
+        if key == "ep_mean_slip_deg" and slip_target is not None:
+            ax.axhline(slip_target, color="k", ls="--", lw=0.8,
+                       label="target")
     axes[-1].set_xlabel("training steps")
     for ax in axes:
         ax.grid(alpha=0.3)
@@ -146,3 +146,24 @@ def _save(fig, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=120)
     plt.close(fig)
+
+
+def plot_checkpoints(steps, hold, path, title="", full=20.0, ok=None):
+    """Drift hold time of each saved checkpoint (mean and min over the
+    evaluation episodes)."""
+    hold = np.asarray(hold)
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.plot(steps, hold.mean(axis=1), "o-", color="tab:red",
+            label="mean over episodes")
+    ax.plot(steps, hold.min(axis=1), "v--", color="tab:red", alpha=0.5,
+            label="worst episode")
+    ax.axhline(full, color="k", ls="--", lw=0.8, label="full episode")
+    if ok is not None:
+        ax.axhline(ok, color="tab:green", ls=":", label="counts as held")
+    ax.set_xlabel("training steps (checkpoint)")
+    ax.set_ylabel("drift held [s]")
+    ax.set_ylim(0, full * 1.05)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8)
+    ax.set_title(title)
+    _save(fig, path)

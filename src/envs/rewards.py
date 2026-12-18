@@ -18,16 +18,24 @@ class SlipReward(gym.Wrapper):
     """
 
     def __init__(self, env, target_deg=-25.0, width_deg=10.0,
-                 v_ref=8.0, v_stop=2.0, penalty=-50.0):
+                 v_ref=8.0, v_stop=2.0, penalty=-50.0, hold_tol_deg=10.0,
+                 hold_v=3.0):
         super().__init__(env)
         self.target = np.radians(target_deg)
         self.width = np.radians(width_deg)
         self.v_ref, self.v_stop = v_ref, v_stop
         self.penalty = penalty
+        # drift "held": β within ±hold_tol of target and v > hold_v;
+        # logs the longest unbroken stretch per episode (logging only)
+        self.hold_tol, self.hold_v = np.radians(hold_tol_deg), hold_v
+        self._new_episode()
+
+    def _new_episode(self):
         self.betas, self.speeds = [], []
+        self.held, self.run = 0.0, 0.0
 
     def reset(self, **kwargs):
-        self.betas, self.speeds = [], []
+        self._new_episode()
         return self.env.reset(**kwargs)
 
     def step(self, action):
@@ -41,6 +49,13 @@ class SlipReward(gym.Wrapper):
         slip_term = np.exp(-((beta - self.target) / self.width) ** 2)
         reward = float(slip_term * min(v / self.v_ref, 1.0))
 
+        in_band = (abs(beta - self.target) < self.hold_tol
+                   and v > self.hold_v)
+        dt = (self.env.get_wrapper_attr("action_repeat")
+              * self.env.unwrapped.timestep)
+        self.run = self.run + dt if in_band else 0.0
+        self.held = max(self.held, self.run)
+
         info["stopped"] = v < self.v_stop
         if info["stopped"]:
             terminated = True
@@ -50,4 +65,5 @@ class SlipReward(gym.Wrapper):
             # logged per episode by SB3's Monitor (info_keywords)
             info["ep_mean_slip_deg"] = float(np.degrees(np.mean(self.betas)))
             info["ep_mean_speed"] = float(np.mean(self.speeds))
+            info["ep_hold_s"] = self.held
         return obs, reward, terminated, truncated, info

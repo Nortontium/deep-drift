@@ -59,12 +59,16 @@ class CarEnv(gym.Wrapper):
             gk.poses_x[0], gk.poses_y[0])
         return s
 
-    def reset(self, **kwargs):
-        x, y, yaw = self.start
-        # state: x, y, steering, speed, yaw, yaw rate, slip angle
-        state = np.array([[x, y, 0.0, self.v0, yaw, 0.0, 0.0]])
+    def reset(self, seed=None, options=None):
+        """Rolling start, or ``options={"state": [...]}`` to start from
+        any state (x, y, steering, speed, yaw, yaw rate, slip angle)."""
+        if options and "state" in options:
+            state = np.array([options["state"]], dtype=float)
+        else:
+            x, y, yaw = self.start
+            state = np.array([[x, y, 0.0, self.v0, yaw, 0.0, 0.0]])
         self.t = 0.0
-        return self.env.reset(options={"states": state})
+        return self.env.reset(seed=seed, options={"states": state})
 
     def step(self, action):
         total = 0.0
