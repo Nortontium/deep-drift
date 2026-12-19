@@ -4,6 +4,7 @@ metrics, and a GIF of the final model (as exp07).
 Run from the repo root after training:
     python -m experiments.exp08_min_time.evaluate --start warm
     python -m experiments.exp08_min_time.evaluate --start scratch --seeds 0 1 2
+    python -m experiments.exp08_min_time.evaluate --reward floor --start warm
 """
 
 import argparse
@@ -11,7 +12,7 @@ import re
 
 from experiments.exp07_cai_reference.evaluate import metrics, to_episode
 from experiments.exp08_min_time.config import (
-    STARTS, get_reference, make_exp08_env, paths)
+    REWARDS, STARTS, get_reference, make_exp08_env, paths)
 from src.agents.sac_agent import SACAgent
 from src.animate import animate_run, record_run
 from src.plotting import plot_sac_internals, plot_training, plot_vs_reference
@@ -28,15 +29,16 @@ def outcome(info):
             if info.get("bad_finish") else f"off track after {t:.2f} s")
 
 
-def evaluate_seed(s, start):
-    p = paths(start)
+def evaluate_seed(s, start, reward="progress"):
+    p = paths(start, reward)
+    start = start if reward == "progress" else f"floor_{start}"
     plot_training(p["logs"] / f"seed{s}" / "train.monitor.csv",
                   p["figures"] / f"training_seed{s}.png",
                   title=f"exp08 SAC training, {start} start (seed {s})")
     plot_sac_internals(p["logs"] / f"seed{s}" / "progress.csv",
                        p["figures"] / f"sac_internals_seed{s}.png",
                        title=f"SAC internals (seed {s})")
-    env = make_exp08_env()
+    env = make_exp08_env(reward)
     gk = env.unwrapped
     finish_s = env.get_wrapper_attr("finish_s")
     ckpts = sorted(p["models"].glob(f"sac_seed{s}_*_steps.zip"),
@@ -63,8 +65,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", choices=STARTS, default="warm")
     parser.add_argument("--seeds", type=int, nargs="+", default=[0])
+    parser.add_argument("--reward", choices=REWARDS, default="progress")
     args = parser.parse_args()
-    finals = {s: evaluate_seed(s, args.start) for s in args.seeds}
+    finals = {s: evaluate_seed(s, args.start, args.reward) for s in args.seeds}
     print("--- final models")
     for s, m in finals.items():
         print(f"seed {s}: {m}")

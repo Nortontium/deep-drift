@@ -106,3 +106,46 @@ def test_warm_start_copies_weights_and_entropy(tmp_path):
     assert run.log_ent_coef.item() == pytest.approx(-3.0)
     for a, b in zip(run.actor.parameters(), donor.actor.parameters()):
         assert torch.allclose(a, b)
+
+
+# --- run 2: speed floor and time bonus ---------------------------------
+
+def test_speed_floor_punishes_slower_but_not_faster():
+    from src.envs.cai import progress_reward
+    base = dict(e_y=0.0, e_psi_deg=0.0, e_beta_deg=0.0, gained=1.0)
+    at = progress_reward(**base, v=10.0, v_ref=10.0)
+    fast = progress_reward(**base, v=13.0, v_ref=10.0)
+    slow = progress_reward(**base, v=8.0, v_ref=10.0)
+    assert at == pytest.approx(1.0) and fast == pytest.approx(1.0)
+    assert slow < 0.95
+    # without speeds: run 1's reward, unchanged
+    assert progress_reward(**base) == pytest.approx(1.0)
+
+
+def test_time_bonus_grows_with_time_saved():
+    def finish_reward(t):
+        env = make(finish_bonus=10.0)
+        env.time_bonus = (11.0, 20.0)
+        env.reset()
+        gk = env.unwrapped
+        gk.x[11] = gk.finish_s - 0.05
+        env.env.t = t - 0.1             # PaperCarEnv clock before the step
+        _, r, term, _, info = env.step(np.zeros(2))
+        assert term and info["finished"]
+        return r
+    assert finish_reward(10.0) - finish_reward(10.5) == pytest.approx(10.0, abs=0.5)
+    # slower than 11 s: only the plain bonus
+    assert finish_reward(12.0) == pytest.approx(finish_reward(13.0), abs=0.5)
+
+
+def test_exp08_run2_env_and_folders():
+    from experiments.exp08_min_time.config import (
+        TIME_BONUS, make_exp08_env, paths, warm_model)
+    env = make_exp08_env("floor")
+    assert env.speed == "progress_floor" and env.time_bonus == TIME_BONUS
+    assert make_exp08_env().time_bonus is None
+    assert paths("warm", "floor")["models"].parts[-2] == "floor_warm"
+    assert paths("warm")["models"].parts[-2] == "warm"
+    # run 2 starts from run 1's warm model, which already finishes
+    assert "exp08_min_time/warm" in warm_model("floor").as_posix()
+    assert "exp07" in warm_model("progress").as_posix()
