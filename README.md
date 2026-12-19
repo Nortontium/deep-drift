@@ -35,6 +35,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 | `exp06_reference_driver` | Hand-written driver following Tavernini's fastest gravel manoeuvre (none of 108 settings finishes) |
 | `exp07_cai_reference` | SAC with Cai et al.'s trajectory-following method (adapted), following Tavernini's line, speed and slip |
 | `exp08_min_time` | SAC on Tavernini's line and car model with a reward that pays for time: does it reach or beat the paper's 9.215 s? |
+| `exp09_speed_only` | Preview of the plan's main agent: progress reward only, no reference. The drift and counter-steer emerge on their own (10.97 s to the line) |
 
 ## Quick start
 
@@ -60,6 +61,8 @@ python -m experiments.exp07_cai_reference.train_seeds  # proof experiment: 3 see
 python -m experiments.exp07_cai_reference.evaluate --seeds 0 1 2
 python -m experiments.exp08_min_time.train_seeds     # warm start + from scratch in parallel, 300k ≈ 50 min
 python -m experiments.exp08_min_time.evaluate --start warm
+python -m experiments.exp09_speed_only.train          # progress reward only, 300k ≈ 50 min
+python -m experiments.exp09_speed_only.evaluate
 ```
 
 Tests: `python -m pytest`.
