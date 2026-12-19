@@ -15,6 +15,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 |---|---|
 | `src/envs/vehicle.py` | Tavernini's car and tyre curves (4 surfaces, RWD/AWD/FWD), engine power limit |
 | `src/envs/base.py` | Shared env: Gym-Khana setup, rolling start, 10 Hz actions, fixes |
+| `src/envs/tavernini/` | Tavernini's own 14-state car model (drag, suspension lag, tyre relaxation, combined slip) as a second physics for the hairpin |
 | `src/envs/track_builder.py` | Closed-loop track from centreline points |
 | `src/envs/hairpin/`, `src/envs/circle/` | Tracks with their `make_env()` |
 | `src/envs/rewards.py` | Reward wrappers (e.g. slip-angle reward for the drift test) |
@@ -53,6 +54,7 @@ python -m experiments.exp06_reference_driver.run --reference easy
 python -m experiments.exp07_cai_reference.train        # easy reference, 300k steps ≈ 35 min
 python -m experiments.exp07_cai_reference.evaluate     # figures + GIF
 python -m experiments.exp07_cai_reference.train --reference paper   # full paper manoeuvre
+python -m experiments.exp07_cai_reference.train --reference paper --physics tavernini   # on Tavernini's car model
 python -m experiments.exp07_cai_reference.train_seeds  # proof experiment: 3 seeds in parallel, stop rule
 python -m experiments.exp07_cai_reference.evaluate --seeds 0 1 2
 ```
