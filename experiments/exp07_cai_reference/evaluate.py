@@ -13,6 +13,7 @@ Run from the repo root after training:
     python -m experiments.exp07_cai_reference.evaluate
     python -m experiments.exp07_cai_reference.evaluate --seeds 0 1 2
     python -m experiments.exp07_cai_reference.evaluate --reference paper
+    python -m experiments.exp07_cai_reference.evaluate --reference paper --physics tavernini
 """
 
 import argparse
@@ -21,7 +22,7 @@ import re
 import numpy as np
 
 from experiments.exp07_cai_reference.config import (
-    REFERENCES, SPEED_REWARDS, get_reference, make_cai_env, paths)
+    PHYSICS, REFERENCES, SPEED_REWARDS, get_reference, make_cai_env, paths)
 from src.agents.sac_agent import SACAgent
 from src.animate import animate_run, record_run
 from src.plotting import plot_sac_internals, plot_training, plot_vs_reference
@@ -41,6 +42,7 @@ def metrics(rec, steps, info):
     end = (f"{info['time']:.2f} s" if info.get("finished")
            else f"time up at s = {rec[-1, 5]:.0f} m" if info.get("truncated")
            else f"spun at s = {rec[-1, 5]:.0f} m" if info.get("spun")
+           else "sideways at finish" if info.get("bad_finish")
            else f"off at s = {rec[-1, 5]:.0f} m")
     return (f"{end:>15}  C.T.E. {cte:4.2f} m  H.A.E. {hae:5.1f}°  "
             f"max {rec[:, 3].max() * 3.6:3.0f} km/h  "
@@ -58,8 +60,8 @@ def to_episode(rec, info):
             "off_track": not (info.get("finished") or info.get("truncated"))}
 
 
-def evaluate_seed(s, reference, speed="capped"):
-    p = paths(reference, speed)
+def evaluate_seed(s, reference, speed="capped", physics="gymkhana"):
+    p = paths(reference, speed, physics)
     LOGS, MODELS, FIGURES = p["logs"], p["models"], p["figures"]
     plot_training(LOGS / f"seed{s}" / "train.monitor.csv",
                   FIGURES / f"training_seed{s}.png",
@@ -69,7 +71,7 @@ def evaluate_seed(s, reference, speed="capped"):
                        FIGURES / f"sac_internals_seed{s}.png",
                        title=f"SAC internals (seed {s})")
 
-    env = make_cai_env(reference, speed)
+    env = make_cai_env(reference, speed, physics)
     gk = env.unwrapped
     finish_s = env.get_wrapper_attr("finish_s")
     ckpts = sorted(MODELS.glob(f"sac_seed{s}_*_steps.zip"),
@@ -94,6 +96,8 @@ def evaluate_seed(s, reference, speed="capped"):
                          if info.get("truncated") else
                          "spun after %.2f s" % info["time"]
                          if info.get("spun") else
+                         "sideways at the finish after %.2f s" % info["time"]
+                         if info.get("bad_finish") else
                          "off track after %.2f s" % info["time"]))
     return metrics(rec, steps, info)
 
@@ -105,11 +109,14 @@ def main():
     parser.add_argument("--speed-reward", choices=SPEED_REWARDS,
                         default="capped",
                         help="capped (default) or cai: Cai's uncapped factor v")
+    parser.add_argument("--physics", choices=PHYSICS, default="gymkhana",
+                        help="tavernini: the paper's own car model")
     args = parser.parse_args()
     finals = {}
     for s in args.seeds:
         print(f"--- seed {s}")
-        finals[s] = evaluate_seed(s, args.reference, args.speed_reward)
+        finals[s] = evaluate_seed(s, args.reference, args.speed_reward,
+                                  args.physics)
     print("--- final models")
     for s, m in finals.items():
         print(f"seed {s}: {m}")
