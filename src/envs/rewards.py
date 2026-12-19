@@ -67,3 +67,4 @@ class SlipReward(gym.Wrapper):
             info["ep_mean_speed"] = float(np.mean(self.speeds))
             info["ep_hold_s"] = self.held
         return obs, reward, terminated, truncated, info
+

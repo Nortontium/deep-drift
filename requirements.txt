@@ -1,3 +1,4 @@
 gymkhana==1.2.0
 matplotlib
 stable-baselines3
+pytest

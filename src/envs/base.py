@@ -36,6 +36,19 @@ def make_gk_env(track, surface="gravel", drive="rwd", width=8.0,
     return env
 
 
+def track_s(gk, seam=10.0):
+    """Arc length of the car along the centreline (gk = env.unwrapped).
+
+    The track is a closed loop, so just behind or beside the start the
+    nearest centreline point can be the loop's end (s ≈ track length).
+    Within ``seam`` metres of the end, s is returned as negative instead.
+    """
+    s, _ = gk.track.centerline.spline.calc_arclength_inaccurate(
+        gk.poses_x[0], gk.poses_y[0])
+    length = gk.track.centerline.spline.s[-1]
+    return s - length if s > length - seam else s
+
+
 class CarEnv(gym.Wrapper):
     """Rolling start, 10 Hz actions, optional finish line.
 
@@ -54,10 +67,7 @@ class CarEnv(gym.Wrapper):
         self.t = 0.0
 
     def arc_length(self):
-        gk = self.env.unwrapped
-        s, _ = gk.track.centerline.spline.calc_arclength_inaccurate(
-            gk.poses_x[0], gk.poses_y[0])
-        return s
+        return track_s(self.env.unwrapped)
 
     def reset(self, seed=None, options=None):
         """Rolling start, or ``options={"state": [...]}`` to start from

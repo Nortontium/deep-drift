@@ -167,3 +167,32 @@ def plot_checkpoints(steps, hold, path, title="", full=20.0, ok=None):
     ax.legend(fontsize=8)
     ax.set_title(title)
     _save(fig, path)
+
+
+def plot_vs_reference(track, finish_s, reference, episodes, path, title=""):
+    """Runs over arc length next to a reference manoeuvre (black dashed):
+    trajectory, speed, slip angle and steering angle."""
+    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
+    ax_t, ax_v, ax_b, ax_d = axes.ravel()
+    draw_track(ax_t, track, finish_s)
+    s_ref = reference.s
+    ax_v.plot(s_ref, reference.v * 3.6, "k--", lw=1, label="paper")
+    ax_b.plot(s_ref, np.degrees(reference.beta), "k--", lw=1, label="paper")
+    ax_d.plot(s_ref, np.degrees(reference.delta), "k--", lw=1, label="paper")
+    for i, ep in enumerate(episodes):
+        color = "tab:red" if ep["off_track"] else f"C{i % 10}"
+        ax_t.plot(ep["x"], ep["y"], color=color, lw=0.8)
+        ax_v.plot(ep["s"], ep["speed"] * 3.6, color=color, lw=0.8)
+        ax_b.plot(ep["s"], ep["slip_deg"], color=color, lw=0.8)
+        ax_d.plot(ep["s"], ep["steer_deg"], color=color, lw=0.8)
+    ax_t.set_title("trajectories (red = off track or time up)")
+    ax_v.set_title("speed [km/h]")
+    ax_b.set_title("slip angle β [°]")
+    ax_d.set_title("steering angle δ [°] (> 0 = left)")
+    for ax in (ax_v, ax_b, ax_d):
+        ax.set_xlabel("arc length s [m]")
+        ax.set_xlim(0, finish_s)
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=8)
+    fig.suptitle(title)
+    _save(fig, path)
