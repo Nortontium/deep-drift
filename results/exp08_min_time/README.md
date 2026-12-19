@@ -26,6 +26,28 @@
 
 **Files:** per run `figures/training_seed0.png`, `figures/sac_internals_seed0.png`, `figures/eval_seed0.png` (every checkpoint vs. Fig. 9), `gifs/run_seed0.gif` (final model); `scratch/gifs/progress_100k.gif` (first clean finish, 10.08 s) and `warm/gifs/progress_150k.gif` (first clean finish of the warm run). Further checkpoint GIFs are kept locally only.
 
+## Run 2: speed floor and time bonus (`floor_warm/`, `floor_scratch/`)
+
+**Change** (`--reward floor`): a one-sided speed term joins the line, heading and slip terms (it drops when the car is slower than the traced speed, never when faster), and the straight-finish bonus grows by +20 per second under 11 s (run 1's 10.09 s: +28 in total; the paper's 9.215 s: +46). `floor_warm` continues from run 1's warm final model (10.09 s), `floor_scratch` starts fresh. Everything else as run 1.
+
+**Result (seed 0, 300k steps each): faster than every earlier run on Tavernini's model, best 9.61 s (paper 9.215 s, traced target 9.36 s), with few crashes.**
+
+| Run (folder) | Result |
+|---|---|
+| **Warm (`floor_warm/`)** | every checkpoint finishes cleanly; 9.86 s at 75k, 9.66 s at 100k, **best 9.61 s at 175k**, final 9.80 s (checkpoints vary 9.6–10.0 s). Peak slip 53–63° (paper 54°), slowest 12–15 km/h (paper 14), line error 0.3–0.5 m, heading error 2–3°. Spins 0–5 % of training episodes; in the last 25k steps it got less stable (69 % clean finishes, 15 % sideways, 7 % spun) while still at 9.6–9.8 s: the time bonus pushes it towards the limit |
+| **Scratch (`floor_scratch/`)** | clean finishes from 50k (run 1: 75k), 93 % of training runs by 75k (run 1: 19 % at 50k); **best 9.85 s at 275k**, final 9.91 s. Drift deepens from 36° to 50° over training. One crash phase around 200k (7 % spins), recovered by 225k |
+
+**Where the warm model at 175k still loses** (vs. the traced target, which takes 9.36 s): it brakes from s ≈ 6 m (run 1: 3 m; the paper holds 55 km/h to ≈ 10 m), so it is ≈ 5 km/h slower at s = 10–15 m; through the corner it matches the target and gains back at the apex; on the exit it is 1–2 km/h slower and crosses the line at 43 instead of 45 km/h. Total +0.25 s on the target (run 1: +0.73 s). The remaining ≈ 0.15 s between the target and 9.215 s is the figure's reading accuracy and can't be learned.
+
+| On Tavernini's model | Best | Final model |
+|---|---|---|
+| exp07 (capped tracking reward) | 9.73 s | sideways at finish |
+| exp08 run 1, progress reward (warm / scratch) | 10.09 / 10.08 s | 10.09 / 10.24 s |
+| **exp08 run 2, + speed floor + time bonus (warm / scratch)** | **9.61** / 9.85 s | 9.80 / 9.91 s |
+| Paper | 9.215 s | |
+
+Files: `floor_*/figures/` as run 1; `floor_warm/gifs/progress_175k.gif` (best, 9.61 s), `floor_warm/gifs/progress_100k.gif`, `floor_*/gifs/run_seed0.gif` (final models). One seed each.
+
 **Caveat for "faster than the paper":** our finish tolerances (5°, 10°/s) are looser than the paper's exact zero, and the steering limits (±0.91 rad, 1 rad/s) are ours (the paper gives none).
 
-**Run:** `python -m experiments.exp08_min_time.train_seeds` (warm and scratch, seed 0, in parallel; 300k steps ≈ 50 min), then `python -m experiments.exp08_min_time.evaluate --start warm` and `--start scratch`.
+**Run:** `python -m experiments.exp08_min_time.train_seeds [--reward floor]` (warm and scratch, seed 0, in parallel; 300k steps ≈ 50 min), then `python -m experiments.exp08_min_time.evaluate [--reward floor] --start warm` and `--start scratch`. Run 2's warm start needs run 1's local `warm/models/sac_seed0_final.zip`.
