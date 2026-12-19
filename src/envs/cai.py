@@ -12,6 +12,9 @@ problem differs, the code says so (see also docs/LEARNINGS.md):
 - "halve below 6 m/s" -> below half the reference speed (the reference
   itself drops to 4 m/s)
 - weights 40/40/20 scaled to 0.4/0.4/0.2 (+0.2 for speed)
+- speed="progress" (exp08): Cai's factor v replaced by the metres gained
+  along the road this step, no cap and no speed-error term: it pays for
+  time, not for matching the reference speed
 - reference points ahead every 3 m (Cai does not give the spacing)
 - the episode ends when the car leaves the 10 m road (Cai: 15 m from
   the line), at the finish or after 40 s
@@ -59,6 +62,7 @@ def cai_reward(e_y, e_psi_deg, e_beta_deg, v, v_ref, speed="capped"):
     speed="capped" (our default): factor min(v, v_ref) plus a speed-error
     term, so going faster than the reference does not pay.
     speed="cai": Cai's original, factor v uncapped, no speed term.
+    speed="progress": use progress_reward instead.
     """
     parts = (W_EY * np.exp(-K1_EY * abs(e_y))
              + W_EPSI * angle_reward(e_psi_deg)
@@ -73,18 +77,38 @@ def cai_reward(e_y, e_psi_deg, e_beta_deg, v, v_ref, speed="capped"):
     return float(r)
 
 
+def progress_reward(e_y, e_psi_deg, e_beta_deg, gained, v=None,
+                    v_ref=None):
+    """exp08: metres gained along the road, scaled by how well the car
+    follows the line (Cai's three tracking terms, weights sum to 1).
+    With ``v``/``v_ref`` (run 2) a one-sided speed term joins them: it
+    drops when the car is slower than the reference, never when faster
+    (a floor, not a ceiling)."""
+    parts = (W_EY * np.exp(-K1_EY * abs(e_y))
+             + W_EPSI * angle_reward(e_psi_deg)
+             + W_EBETA * angle_reward(e_beta_deg))
+    total = W_EY + W_EPSI + W_EBETA
+    if v is not None:
+        parts += W_EV * np.exp(-K_EV * max(0.0, v_ref - v))
+        total += W_EV
+    return float(gained * parts / total)
+
+
 class CaiDrift(gym.Wrapper):
     """Hairpin env -> Cai's 42-value state, smoothed actions and reward."""
 
     def __init__(self, env, trajectory, spin_limit_deg=90.0, speed="capped",
-                 crash_penalty=None, finish_bonus=0.0):
+                 crash_penalty=None, finish_bonus=0.0, time_bonus=None):
         """crash_penalty: reward when the episode ends off track or in a
         spin (None = keep the normal reward, as in Cai). finish_bonus:
-        added when the car reaches the finish."""
+        added when the car reaches the finish. time_bonus: (t_ref,
+        per_second), adds per_second for every second under t_ref at
+        the finish (exp08 run 2)."""
         super().__init__(env)
         self.tr = trajectory
         self.speed = speed
         self.crash_penalty, self.finish_bonus = crash_penalty, finish_bonus
+        self.time_bonus = time_bonus
         self.spin_limit = np.radians(spin_limit_deg)
         self.dt = (env.get_wrapper_attr("action_repeat")
                    * env.unwrapped.timestep)
@@ -98,6 +122,7 @@ class CaiDrift(gym.Wrapper):
         self.prev = None
         self.errors = {}
         self.speeds, self.cte, self.peak_slip = [], [], 0.0
+        self.s_prev = None
 
     # --- state -----------------------------------------------------------
     def _measure(self):
@@ -145,6 +170,7 @@ class CaiDrift(gym.Wrapper):
     def reset(self, **kwargs):
         _, info = self.env.reset(**kwargs)
         self._new_episode()
+        self.s_prev = self.env.get_wrapper_attr("arc_length")()
         return self._measure(), info
 
     def step(self, action):
@@ -155,9 +181,18 @@ class CaiDrift(gym.Wrapper):
             self.executed.astype(np.float32))
         obs = self._measure()
         e = self.errors
-        reward = cai_reward(e["e_y"], np.degrees(e["e_psi"]),
-                            np.degrees(e["e_beta"]), e["v"], e["v_ref"],
-                            speed=self.speed)
+        if self.speed in ("progress", "progress_floor"):
+            s_now = self.env.get_wrapper_attr("arc_length")()
+            floor = self.speed == "progress_floor"
+            reward = progress_reward(e["e_y"], np.degrees(e["e_psi"]),
+                                     np.degrees(e["e_beta"]),
+                                     s_now - self.s_prev,
+                                     e["v"] if floor else None, e["v_ref"])
+            self.s_prev = s_now
+        else:
+            reward = cai_reward(e["e_y"], np.degrees(e["e_psi"]),
+                                np.degrees(e["e_beta"]), e["v"], e["v_ref"],
+                                speed=self.speed)
         self.speeds.append(e["v"])
         self.cte.append(abs(e["e_y"]))
         self.peak_slip = max(self.peak_slip, abs(np.degrees(e["beta"])))
@@ -168,6 +203,9 @@ class CaiDrift(gym.Wrapper):
             reward = float(self.crash_penalty)
         if finished:
             reward += self.finish_bonus
+            if self.time_bonus is not None:
+                t_ref, per_s = self.time_bonus
+                reward += per_s * max(0.0, t_ref - info["time"])
         if terminated or truncated:
             info["ep_mean_speed"] = float(np.mean(self.speeds))
             info["ep_peak_slip_deg"] = self.peak_slip

@@ -34,6 +34,7 @@ Reinforcement Learning group project, WiSe 26/27 (Prof. Dr.-Ing. Maike Stern).
 | `exp05_drift_hold` | SAC starting already in a drift: from when on can it hold it? |
 | `exp06_reference_driver` | Hand-written driver following Tavernini's fastest gravel manoeuvre (none of 108 settings finishes) |
 | `exp07_cai_reference` | SAC with Cai et al.'s trajectory-following method (adapted), following Tavernini's line, speed and slip |
+| `exp08_min_time` | SAC on Tavernini's line and car model with a reward that pays for time: does it reach or beat the paper's 9.215 s? |
 
 ## Quick start
 
@@ -57,6 +58,8 @@ python -m experiments.exp07_cai_reference.train --reference paper   # full paper
 python -m experiments.exp07_cai_reference.train --reference paper --physics tavernini   # on Tavernini's car model
 python -m experiments.exp07_cai_reference.train_seeds  # proof experiment: 3 seeds in parallel, stop rule
 python -m experiments.exp07_cai_reference.evaluate --seeds 0 1 2
+python -m experiments.exp08_min_time.train_seeds     # warm start + from scratch in parallel, 300k ≈ 50 min
+python -m experiments.exp08_min_time.evaluate --start warm
 ```
 
 Tests: `python -m pytest`.
