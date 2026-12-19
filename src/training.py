@@ -65,7 +65,8 @@ class StopWhenConverged(BaseCallback):
 
 def train_sac(env, logs, models, steps, seed=0, device="cpu",
               checkpoint_every=25_000, episode_keys=EPISODE_KEYS,
-              batch_size=256, net_arch=(256, 256), stop_rule=False):
+              batch_size=256, net_arch=(256, 256), stop_rule=False,
+              gamma=0.98, init_model=None):
     """Train SAC with the hyperparameters from docs/CONTEXT.md.
 
     logs/seedN/train.monitor.csv  one row per episode (return, length,
@@ -73,6 +74,9 @@ def train_sac(env, logs, models, steps, seed=0, device="cpu",
     logs/seedN/progress.csv       losses and entropy coefficient
     models/sac_seedN_*.zip        checkpoints and final model
     Ctrl+C stops early and still saves the final model.
+    init_model: path of a saved SAC to start from (warm start): its
+    actor, critics and entropy coefficient, a fresh replay buffer, and
+    this run's gamma and seed.
     """
     run_logs = logs / f"seed{seed}"
     run_logs.mkdir(parents=True, exist_ok=True)
@@ -84,7 +88,7 @@ def train_sac(env, logs, models, steps, seed=0, device="cpu",
     model = SAC(
         "MlpPolicy", env,
         learning_rate=3e-4,
-        gamma=0.98,
+        gamma=gamma,
         buffer_size=1_000_000,
         batch_size=batch_size,
         learning_starts=5_000,
@@ -96,6 +100,11 @@ def train_sac(env, logs, models, steps, seed=0, device="cpu",
         device=device,
         verbose=1,
     )
+    if init_model is not None:
+        warm = SAC.load(init_model, device=device)
+        model.set_parameters(warm.get_parameters(), exact_match=True)
+        # the entropy coefficient is a plain tensor, not in the state dicts
+        model.log_ent_coef.data.copy_(warm.log_ent_coef.data)
     model.set_logger(configure(str(run_logs), ["stdout", "csv"]))
     checkpoints = CheckpointCallback(
         save_freq=checkpoint_every, save_path=str(models),

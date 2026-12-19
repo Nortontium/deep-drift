@@ -12,6 +12,8 @@ import numpy as np
 
 DEFAULT_PATH = Path(__file__).with_name("tavernini_gravel_rwd.csv")
 LINE_PATH = Path(__file__).with_name("tavernini_gravel_rwd_line.csv")
+# the same curves traced every 1 m (tools/digitise_fig9.py), used by exp08
+RWD_1M_PATH = Path(__file__).with_name("tavernini_gravel_rwd_1m.csv")
 
 
 class Reference:
