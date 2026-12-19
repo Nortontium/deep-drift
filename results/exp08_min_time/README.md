@@ -1,5 +1,7 @@
 # exp08: follow Tavernini's optimal line as fast as possible
 
+**Status: closed.** A side experiment ("what happens if we push for speed?"), not a goal of the project; not optimised further.
+
 **Question:** with a reward that pays for time instead of matching the target speed, does SAC reach the paper's 9.215 s on the paper's line, or beat it?
 
 **Why:** exp07 proved SAC can drive the drift (best 9.73 s on Tavernini's model) but could not get faster than its target: the capped reward never pays for beating it, and the finish rule carried no reward.
@@ -47,6 +49,8 @@
 | Paper | 9.215 s | |
 
 Files: `floor_*/figures/` as run 1; `floor_warm/gifs/progress_175k.gif` (best, 9.61 s), `floor_warm/gifs/progress_100k.gif`, `floor_*/gifs/run_seed0.gif` (final models). One seed each.
+
+**Not pursued (ideas if this is ever picked up again):** the best model still brakes softly from s ≈ 6 m in two stages and is too slow at the turn-in (27 instead of 31 km/h at s = 30 m), although the car could brake 55 → 31 km/h in 14.5 m. A steeper, heavier speed floor (dense signal where the braking happens) plus a lower entropy target (less noise, so less safety margin) would be the next run; then seeds 1 and 2. Training longer alone is unlikely to help: run 2's time was flat from ≈ 100k to 300k steps.
 
 **Caveat for "faster than the paper":** our finish tolerances (5°, 10°/s) are looser than the paper's exact zero, and the steering limits (±0.91 rad, 1 rad/s) are ours (the paper gives none).
 
